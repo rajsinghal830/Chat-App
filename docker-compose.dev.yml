@@ -1,0 +1,33 @@
+# Isolated local development database only (no auth, loopback-only port 27018).
+# Usage:
+#   docker compose -f docker-compose.dev.yml up -d
+#   # then run the backend locally with:
+#   # MONGODB_URI=mongodb://127.0.0.1:27018/chatapp_dev
+# This never shares the staging volume/network or the default port 27017.
+name: chatapp-dev
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo_dev_data:/data/db
+    networks:
+      - chatapp_dev_net
+    healthcheck:
+      # mongosh exits non-zero when the ping command fails; piping text inside
+      # --eval is JavaScript, not a shell pipeline, so do not add `| grep`.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  mongo_dev_data:
+
+networks:
+  chatapp_dev_net:
+    driver: bridge

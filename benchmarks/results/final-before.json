@@ -1,0 +1,2419 @@
+{
+  "schemaVersion": 1,
+  "label": "before-final",
+  "generatedAt": "2026-12-19T11:17:53.566Z",
+  "environment": {
+    "node": "v22.17.0",
+    "platform": "Windows_NT 10.0.26300 x64",
+    "cpuModel": "13th Gen Intel(R) Core(TM) i5-1340P",
+    "logicalCpus": 16,
+    "totalMemoryMb": 16069,
+    "backendDir": "<local-workspace>/Backend",
+    "mongoVersion": "8.3.16",
+    "mongoStorageEngine": null
+  },
+  "methodology": {
+    "workloadModes": {
+      "sequential": "One in-flight request at a time across all planned messages (unloaded latency / single-connection ceiling).",
+      "sustained": "One closed-loop worker per user; each user sends its messages one after another, so concurrency = user count.",
+      "burst": "Every message request is fired simultaneously (concurrency = users * messages per user), matching the original load-test pattern."
+    },
+    "latencyPercentiles": "Nearest-rank over client-observed HTTP request durations (node:http request start until response body consumed) through a persistent keep-alive Agent, including failures.",
+    "throughput": "Successful send responses divided by the send-phase wall time (from first request start until all send requests settle).",
+    "deliveryCorrectness": "Every expected recipient socket event is deduplicated by clientMessageId and checked for sender/receiver/message match; sender tabs also receive an echo event by design.",
+    "databaseMetrics": "MongoDB driver command monitoring (commandStarted/Succeeded) on the app's connection, excluding admin/heartbeat/metadata commands; includes network + pool wait + server time as observed by the driver.",
+    "poolMetrics": "Driver connection-pool events; checkout wait time is FIFO-approximated.",
+    "httpClientConnectionPool": "All HTTP requests use one persistent node:http keep-alive Agent. Before each measured window, concurrency-many /healthz requests pre-open the TCP connections (retried until settled) and the server metrics window is then reset, so warm-up connections are excluded from throughput, latency, DB and server metrics.",
+    "eventLoopDelay": "perf_hooks.monitorEventLoopDelay histogram (10ms resolution) active only during each measured window.",
+    "rateLimiting": "Benchmark server runs with NODE_ENV=production and RATE_LIMIT_DISABLED=true so high-volume benchmark traffic is not throttled (existing project load-test convention); rate-limit behavior is covered by functional tests."
+  },
+  "serverConfig": {
+    "nodeEnv": "production",
+    "rateLimitEnabled": false,
+    "maxPoolSize": 100,
+    "minPoolSize": 0,
+    "maxConnecting": 2,
+    "node": "v22.17.0",
+    "mongoose": "8.16.1"
+  },
+  "socketConnect": {
+    "users": 50,
+    "wallMs": 931.1,
+    "latencyMs": {
+      "count": 50,
+      "min": 367.08,
+      "mean": 642.62,
+      "p50": 603.27,
+      "p95": 919.35,
+      "p99": 925.04,
+      "max": 925.04
+    },
+    "database": {
+      "totalCommands": 300,
+      "commandsPerSocket": 6,
+      "totalCommandMs": 8016.6,
+      "byCommand": {
+        "find": {
+          "count": 250,
+          "totalMs": 6716.5,
+          "avgMs": 26.866,
+          "maxMs": 163.09,
+          "failures": 0
+        },
+        "distinct": {
+          "count": 50,
+          "totalMs": 1300.1,
+          "avgMs": 26.001,
+          "maxMs": 100.94,
+          "failures": 0
+        }
+      }
+    },
+    "pool": {
+      "maxConcurrentCheckedOut": 14,
+      "checkoutWaitMs": {
+        "count": 300,
+        "min": 0.04,
+        "mean": 145.72,
+        "p50": 160.99,
+        "p95": 203.7,
+        "max": 213.35
+      }
+    },
+    "server": {
+      "eventLoopDelayMs": {
+        "mean": 36.823,
+        "p50": 16.015,
+        "p95": 157.811,
+        "p99": 236.847,
+        "max": 236.847
+      },
+      "cpu": {
+        "userMs": 1578,
+        "systemMs": 265,
+        "totalMs": 1843,
+        "utilizationPercentOfOneCore": 105.7
+      },
+      "memoryMb": {
+        "rss": 83.3,
+        "heapUsed": 29.1,
+        "heapTotal": 49.5,
+        "rssDelta": -13.9
+      }
+    }
+  },
+  "workloads": [
+    {
+      "users": 5,
+      "socketsConnected": 5,
+      "mode": "sequential",
+      "messagesPerUser": 10,
+      "messagesRequested": 50,
+      "sendSuccesses": 50,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 1,
+        "attempts": 1,
+        "lastAttemptHealthy": 1,
+        "freeSockets": 1
+      },
+      "sendElapsedMs": 1506.9,
+      "deliveryWaitMs": 68.1,
+      "totalElapsedMs": 1574.9,
+      "throughputMessagesPerSecond": 33.2,
+      "overallThroughputMessagesPerSecond": 31.7,
+      "latencyMs": {
+        "count": 50,
+        "min": 16.43,
+        "mean": 29.95,
+        "p50": 29.82,
+        "p95": 39.63,
+        "p99": 42.09,
+        "max": 42.09
+      },
+      "successfulLatencyMs": {
+        "count": 50,
+        "min": 16.43,
+        "mean": 29.95,
+        "p50": 29.82,
+        "p95": 39.63,
+        "p99": 42.09,
+        "max": 42.09
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 50,
+        "deliveredExactlyOnce": 50,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 50,
+        "expectedSenderEchoes": 50,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 50,
+          "min": 15.51,
+          "mean": 28.89,
+          "p50": 28.56,
+          "p95": 37.05,
+          "p99": 41.62,
+          "max": 41.62
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 50,
+          "min": -3.44,
+          "mean": -1.07,
+          "p50": -0.99,
+          "p95": -0.21,
+          "p99": -0.2,
+          "max": -0.2
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 50,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 360,
+        "commandsPerSuccessfulSend": 7.2,
+        "totalCommandMs": 609.7,
+        "commandMsPerSuccessfulSend": 12.19,
+        "maxConcurrentCommands": 1,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 255,
+            "totalMs": 442.9,
+            "avgMs": 1.737,
+            "maxMs": 3.71,
+            "failures": 0
+          },
+          "insert": {
+            "count": 50,
+            "totalMs": 82.6,
+            "avgMs": 1.651,
+            "maxMs": 2.67,
+            "failures": 0
+          },
+          "update": {
+            "count": 50,
+            "totalMs": 75.3,
+            "avgMs": 1.506,
+            "maxMs": 2.64,
+            "failures": 0
+          },
+          "findAndModify": {
+            "count": 5,
+            "totalMs": 9,
+            "avgMs": 1.795,
+            "maxMs": 2.22,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 360,
+        "connectionCheckedOut": 360,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 1,
+        "utilizationPercent": 1,
+        "checkoutWaitMs": {
+          "count": 360,
+          "min": 0.01,
+          "mean": 0.04,
+          "p50": 0.04,
+          "p95": 0.07,
+          "max": 0.33
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 11.696,
+          "p50": 11.346,
+          "p95": 15.483,
+          "p99": 15.917,
+          "max": 16.138
+        },
+        "cpu": {
+          "userMs": 1437,
+          "systemMs": 219,
+          "totalMs": 1656,
+          "utilizationPercentOfOneCore": 104.8
+        },
+        "memoryMb": {
+          "rss": 89.4,
+          "heapUsed": 32.2,
+          "heapTotal": 49.7,
+          "rssDelta": 6.1
+        }
+      }
+    },
+    {
+      "users": 5,
+      "socketsConnected": 5,
+      "mode": "sustained",
+      "messagesPerUser": 10,
+      "messagesRequested": 50,
+      "sendSuccesses": 50,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 5,
+        "attempts": 1,
+        "lastAttemptHealthy": 5,
+        "freeSockets": 5
+      },
+      "sendElapsedMs": 1149.2,
+      "deliveryWaitMs": 62.1,
+      "totalElapsedMs": 1211.3,
+      "throughputMessagesPerSecond": 43.5,
+      "overallThroughputMessagesPerSecond": 41.3,
+      "latencyMs": {
+        "count": 50,
+        "min": 29.5,
+        "mean": 114.03,
+        "p50": 122.4,
+        "p95": 137.07,
+        "p99": 137.49,
+        "max": 137.49
+      },
+      "successfulLatencyMs": {
+        "count": 50,
+        "min": 29.5,
+        "mean": 114.03,
+        "p50": 122.4,
+        "p95": 137.07,
+        "p99": 137.49,
+        "max": 137.49
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 50,
+        "deliveredExactlyOnce": 50,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 50,
+        "expectedSenderEchoes": 50,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 50,
+          "min": 28.78,
+          "mean": 112.92,
+          "p50": 121.13,
+          "p95": 135.96,
+          "p99": 136.58,
+          "max": 136.58
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 50,
+          "min": -1.7,
+          "mean": -1.11,
+          "p50": -1.12,
+          "p95": -0.6,
+          "p99": -0.18,
+          "max": -0.18
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 50,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 350,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 4049.9,
+        "commandMsPerSuccessfulSend": 81,
+        "maxConcurrentCommands": 5,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 250,
+            "totalMs": 2861,
+            "avgMs": 11.444,
+            "maxMs": 28.56,
+            "failures": 0
+          },
+          "insert": {
+            "count": 50,
+            "totalMs": 672.2,
+            "avgMs": 13.444,
+            "maxMs": 22.82,
+            "failures": 0
+          },
+          "update": {
+            "count": 50,
+            "totalMs": 516.7,
+            "avgMs": 10.334,
+            "maxMs": 15.7,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 350,
+        "connectionCheckedOut": 350,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 5,
+        "utilizationPercent": 5,
+        "checkoutWaitMs": {
+          "count": 350,
+          "min": 0.01,
+          "mean": 0.04,
+          "p50": 0.04,
+          "p95": 0.07,
+          "max": 0.5
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 15.941,
+          "p50": 16.081,
+          "p95": 23.233,
+          "p99": 26.771,
+          "max": 27.148
+        },
+        "cpu": {
+          "userMs": 1407,
+          "systemMs": 187,
+          "totalMs": 1594,
+          "utilizationPercentOfOneCore": 131.1
+        },
+        "memoryMb": {
+          "rss": 91.6,
+          "heapUsed": 34.9,
+          "heapTotal": 51.7,
+          "rssDelta": 2.9
+        }
+      }
+    },
+    {
+      "users": 5,
+      "socketsConnected": 5,
+      "mode": "burst",
+      "messagesPerUser": 10,
+      "messagesRequested": 50,
+      "sendSuccesses": 50,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 50,
+        "attempts": 1,
+        "lastAttemptHealthy": 50,
+        "freeSockets": 50
+      },
+      "sendElapsedMs": 1130.9,
+      "deliveryWaitMs": 63.9,
+      "totalElapsedMs": 1194.8,
+      "throughputMessagesPerSecond": 44.2,
+      "overallThroughputMessagesPerSecond": 41.8,
+      "latencyMs": {
+        "count": 50,
+        "min": 797.84,
+        "mean": 982.12,
+        "p50": 975.32,
+        "p95": 1100.6,
+        "p99": 1123.33,
+        "max": 1123.33
+      },
+      "successfulLatencyMs": {
+        "count": 50,
+        "min": 797.84,
+        "mean": 982.12,
+        "p50": 975.32,
+        "p95": 1100.6,
+        "p99": 1123.33,
+        "max": 1123.33
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 50,
+        "deliveredExactlyOnce": 50,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 50,
+        "expectedSenderEchoes": 50,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 50,
+          "min": 796.49,
+          "mean": 980.94,
+          "p50": 974.21,
+          "p95": 1099.6,
+          "p99": 1122.2,
+          "max": 1122.2
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 50,
+          "min": -2.13,
+          "mean": -1.18,
+          "p50": -1.15,
+          "p95": -0.85,
+          "p99": -0.81,
+          "max": -0.81
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 50,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 350,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 17886.6,
+        "commandMsPerSuccessfulSend": 357.73,
+        "maxConcurrentCommands": 18,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 250,
+            "totalMs": 13048.4,
+            "avgMs": 52.194,
+            "maxMs": 304.59,
+            "failures": 0
+          },
+          "insert": {
+            "count": 50,
+            "totalMs": 2153.8,
+            "avgMs": 43.076,
+            "maxMs": 56.55,
+            "failures": 0
+          },
+          "update": {
+            "count": 50,
+            "totalMs": 2684.3,
+            "avgMs": 53.686,
+            "maxMs": 294.65,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 4,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 350,
+        "connectionCheckedOut": 350,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 18,
+        "utilizationPercent": 18,
+        "checkoutWaitMs": {
+          "count": 350,
+          "min": 0.01,
+          "mean": 74.95,
+          "p50": 77.72,
+          "p95": 123.63,
+          "max": 158.35
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 98.37,
+          "p50": 15.458,
+          "p95": 294.126,
+          "p99": 426.246,
+          "max": 426.246
+        },
+        "cpu": {
+          "userMs": 1141,
+          "systemMs": 203,
+          "totalMs": 1344,
+          "utilizationPercentOfOneCore": 112
+        },
+        "memoryMb": {
+          "rss": 111.4,
+          "heapUsed": 38.5,
+          "heapTotal": 72,
+          "rssDelta": 19.5
+        }
+      }
+    },
+    {
+      "users": 10,
+      "socketsConnected": 10,
+      "mode": "sequential",
+      "messagesPerUser": 10,
+      "messagesRequested": 100,
+      "sendSuccesses": 100,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 1,
+        "attempts": 1,
+        "lastAttemptHealthy": 1,
+        "freeSockets": 50
+      },
+      "sendElapsedMs": 2630,
+      "deliveryWaitMs": 69.6,
+      "totalElapsedMs": 2699.5,
+      "throughputMessagesPerSecond": 38,
+      "overallThroughputMessagesPerSecond": 37,
+      "latencyMs": {
+        "count": 100,
+        "min": 13.61,
+        "mean": 26.18,
+        "p50": 28.03,
+        "p95": 36.24,
+        "p99": 39.16,
+        "max": 40.36
+      },
+      "successfulLatencyMs": {
+        "count": 100,
+        "min": 13.61,
+        "mean": 26.18,
+        "p50": 28.03,
+        "p95": 36.24,
+        "p99": 39.16,
+        "max": 40.36
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 100,
+        "deliveredExactlyOnce": 100,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 100,
+        "expectedSenderEchoes": 100,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 100,
+          "min": 12.63,
+          "mean": 25.38,
+          "p50": 26.9,
+          "p95": 35.49,
+          "p99": 38.24,
+          "max": 39.66
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 100,
+          "min": -3.04,
+          "mean": -0.79,
+          "p50": -0.82,
+          "p95": -0.2,
+          "p99": -0.18,
+          "max": -0.18
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 100,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 712,
+        "commandsPerSuccessfulSend": 7.12,
+        "totalCommandMs": 1133.7,
+        "commandMsPerSuccessfulSend": 11.34,
+        "maxConcurrentCommands": 1,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 506,
+            "totalMs": 818.5,
+            "avgMs": 1.618,
+            "maxMs": 3.65,
+            "failures": 0
+          },
+          "insert": {
+            "count": 100,
+            "totalMs": 149.8,
+            "avgMs": 1.498,
+            "maxMs": 3.95,
+            "failures": 0
+          },
+          "update": {
+            "count": 100,
+            "totalMs": 153.2,
+            "avgMs": 1.532,
+            "maxMs": 4.51,
+            "failures": 0
+          },
+          "findAndModify": {
+            "count": 6,
+            "totalMs": 12.2,
+            "avgMs": 2.036,
+            "maxMs": 2.51,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 712,
+        "connectionCheckedOut": 712,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 1,
+        "utilizationPercent": 1,
+        "checkoutWaitMs": {
+          "count": 712,
+          "min": 0,
+          "mean": 0.03,
+          "p50": 0.03,
+          "p95": 0.05,
+          "max": 0.28
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 11.516,
+          "p50": 11.117,
+          "p95": 15.032,
+          "p99": 16.466,
+          "max": 23.708
+        },
+        "cpu": {
+          "userMs": 2031,
+          "systemMs": 328,
+          "totalMs": 2359,
+          "utilizationPercentOfOneCore": 87.2
+        },
+        "memoryMb": {
+          "rss": 114.6,
+          "heapUsed": 52.6,
+          "heapTotal": 74.7,
+          "rssDelta": 3.2
+        }
+      }
+    },
+    {
+      "users": 10,
+      "socketsConnected": 10,
+      "mode": "sustained",
+      "messagesPerUser": 10,
+      "messagesRequested": 100,
+      "sendSuccesses": 100,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 10,
+        "attempts": 1,
+        "lastAttemptHealthy": 10,
+        "freeSockets": 50
+      },
+      "sendElapsedMs": 2023.1,
+      "deliveryWaitMs": 63.5,
+      "totalElapsedMs": 2086.6,
+      "throughputMessagesPerSecond": 49.4,
+      "overallThroughputMessagesPerSecond": 47.9,
+      "latencyMs": {
+        "count": 100,
+        "min": 87.1,
+        "mean": 201.03,
+        "p50": 211.12,
+        "p95": 219.51,
+        "p99": 220.31,
+        "max": 221.34
+      },
+      "successfulLatencyMs": {
+        "count": 100,
+        "min": 87.1,
+        "mean": 201.03,
+        "p50": 211.12,
+        "p95": 219.51,
+        "p99": 220.31,
+        "max": 221.34
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 100,
+        "deliveredExactlyOnce": 100,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 100,
+        "expectedSenderEchoes": 100,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 100,
+          "min": 85.86,
+          "mean": 199.93,
+          "p50": 210.05,
+          "p95": 218.36,
+          "p99": 219.27,
+          "max": 220.14
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 100,
+          "min": -2.2,
+          "mean": -1.1,
+          "p50": -1.06,
+          "p95": -0.79,
+          "p99": -0.73,
+          "max": -0.22
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 100,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 700,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 15357.4,
+        "commandMsPerSuccessfulSend": 153.57,
+        "maxConcurrentCommands": 10,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 500,
+            "totalMs": 10790.4,
+            "avgMs": 21.581,
+            "maxMs": 54.64,
+            "failures": 0
+          },
+          "insert": {
+            "count": 100,
+            "totalMs": 2537.1,
+            "avgMs": 25.371,
+            "maxMs": 36.21,
+            "failures": 0
+          },
+          "update": {
+            "count": 100,
+            "totalMs": 2030,
+            "avgMs": 20.3,
+            "maxMs": 25.11,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 700,
+        "connectionCheckedOut": 700,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 10,
+        "utilizationPercent": 10,
+        "checkoutWaitMs": {
+          "count": 700,
+          "min": 0,
+          "mean": 0.03,
+          "p50": 0.03,
+          "p95": 0.05,
+          "max": 0.14
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 23.248,
+          "p50": 20.218,
+          "p95": 42.238,
+          "p99": 50.43,
+          "max": 52.068
+        },
+        "cpu": {
+          "userMs": 2078,
+          "systemMs": 109,
+          "totalMs": 2187,
+          "utilizationPercentOfOneCore": 104.7
+        },
+        "memoryMb": {
+          "rss": 119.8,
+          "heapUsed": 53.7,
+          "heapTotal": 79.2,
+          "rssDelta": 5.2
+        }
+      }
+    },
+    {
+      "users": 10,
+      "socketsConnected": 10,
+      "mode": "burst",
+      "messagesPerUser": 10,
+      "messagesRequested": 100,
+      "sendSuccesses": 100,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 100,
+        "attempts": 1,
+        "lastAttemptHealthy": 100,
+        "freeSockets": 100
+      },
+      "sendElapsedMs": 1987.8,
+      "deliveryWaitMs": 64.2,
+      "totalElapsedMs": 2052,
+      "throughputMessagesPerSecond": 50.3,
+      "overallThroughputMessagesPerSecond": 48.7,
+      "latencyMs": {
+        "count": 100,
+        "min": 1453.79,
+        "mean": 1789.52,
+        "p50": 1818.29,
+        "p95": 1951.43,
+        "p99": 1975.94,
+        "max": 1977.89
+      },
+      "successfulLatencyMs": {
+        "count": 100,
+        "min": 1453.79,
+        "mean": 1789.52,
+        "p50": 1818.29,
+        "p95": 1951.43,
+        "p99": 1975.94,
+        "max": 1977.89
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 100,
+        "deliveredExactlyOnce": 100,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 100,
+        "expectedSenderEchoes": 100,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 100,
+          "min": 1452,
+          "mean": 1788.5,
+          "p50": 1817.19,
+          "p95": 1950.4,
+          "p99": 1974.98,
+          "max": 1976.96
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 100,
+          "min": -2.52,
+          "mean": -1.02,
+          "p50": -0.96,
+          "p95": -0.8,
+          "p99": -0.72,
+          "max": -0.5
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 100,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 700,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 41998.4,
+        "commandMsPerSuccessfulSend": 419.98,
+        "maxConcurrentCommands": 26,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 500,
+            "totalMs": 31953.1,
+            "avgMs": 63.906,
+            "maxMs": 494.43,
+            "failures": 0
+          },
+          "insert": {
+            "count": 100,
+            "totalMs": 4295.6,
+            "avgMs": 42.956,
+            "maxMs": 236.69,
+            "failures": 0
+          },
+          "update": {
+            "count": 100,
+            "totalMs": 5749.6,
+            "avgMs": 57.496,
+            "maxMs": 231.17,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 8,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 700,
+        "connectionCheckedOut": 700,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 26,
+        "utilizationPercent": 26,
+        "checkoutWaitMs": {
+          "count": 700,
+          "min": 0.01,
+          "mean": 166.3,
+          "p50": 152.89,
+          "p95": 325.55,
+          "max": 396.77
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 135.903,
+          "p50": 38.863,
+          "p95": 371.196,
+          "p99": 482.607,
+          "max": 482.607
+        },
+        "cpu": {
+          "userMs": 2953,
+          "systemMs": 391,
+          "totalMs": 3344,
+          "utilizationPercentOfOneCore": 162.7
+        },
+        "memoryMb": {
+          "rss": 132.7,
+          "heapUsed": 61.1,
+          "heapTotal": 87.2,
+          "rssDelta": 11.6
+        }
+      }
+    },
+    {
+      "users": 25,
+      "socketsConnected": 25,
+      "mode": "sequential",
+      "messagesPerUser": 10,
+      "messagesRequested": 250,
+      "sendSuccesses": 250,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 1,
+        "attempts": 1,
+        "lastAttemptHealthy": 1,
+        "freeSockets": 100
+      },
+      "sendElapsedMs": 4656.7,
+      "deliveryWaitMs": 72.8,
+      "totalElapsedMs": 4729.4,
+      "throughputMessagesPerSecond": 53.7,
+      "overallThroughputMessagesPerSecond": 52.9,
+      "latencyMs": {
+        "count": 250,
+        "min": 9.63,
+        "mean": 18.54,
+        "p50": 17.08,
+        "p95": 29.22,
+        "p99": 34.77,
+        "max": 36.24
+      },
+      "successfulLatencyMs": {
+        "count": 250,
+        "min": 9.63,
+        "mean": 18.54,
+        "p50": 17.08,
+        "p95": 29.22,
+        "p99": 34.77,
+        "max": 36.24
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 250,
+        "deliveredExactlyOnce": 250,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 250,
+        "expectedSenderEchoes": 250,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 250,
+          "min": 9.42,
+          "mean": 17.98,
+          "p50": 16.78,
+          "p95": 28.03,
+          "p99": 33.92,
+          "max": 34.86
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 250,
+          "min": -1.88,
+          "mean": -0.56,
+          "p50": -0.34,
+          "p95": -0.17,
+          "p99": -0.16,
+          "max": -0.14
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 250,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 1782,
+        "commandsPerSuccessfulSend": 7.13,
+        "totalCommandMs": 1880.7,
+        "commandMsPerSuccessfulSend": 7.52,
+        "maxConcurrentCommands": 1,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 1266,
+            "totalMs": 1355.7,
+            "avgMs": 1.071,
+            "maxMs": 5.25,
+            "failures": 0
+          },
+          "insert": {
+            "count": 250,
+            "totalMs": 247.5,
+            "avgMs": 0.99,
+            "maxMs": 5.09,
+            "failures": 0
+          },
+          "update": {
+            "count": 250,
+            "totalMs": 254.8,
+            "avgMs": 1.019,
+            "maxMs": 3.08,
+            "failures": 0
+          },
+          "findAndModify": {
+            "count": 16,
+            "totalMs": 22.7,
+            "avgMs": 1.418,
+            "maxMs": 2.53,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 1782,
+        "connectionCheckedOut": 1782,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 1,
+        "utilizationPercent": 1,
+        "checkoutWaitMs": {
+          "count": 1782,
+          "min": 0,
+          "mean": 0.02,
+          "p50": 0.02,
+          "p95": 0.04,
+          "max": 0.41
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 11.269,
+          "p50": 10.83,
+          "p95": 14.385,
+          "p99": 16.187,
+          "max": 17.482
+        },
+        "cpu": {
+          "userMs": 3687,
+          "systemMs": 687,
+          "totalMs": 4374,
+          "utilizationPercentOfOneCore": 92.4
+        },
+        "memoryMb": {
+          "rss": 141.6,
+          "heapUsed": 65.3,
+          "heapTotal": 96,
+          "rssDelta": 8.9
+        }
+      }
+    },
+    {
+      "users": 25,
+      "socketsConnected": 25,
+      "mode": "sustained",
+      "messagesPerUser": 10,
+      "messagesRequested": 250,
+      "sendSuccesses": 250,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 25,
+        "attempts": 1,
+        "lastAttemptHealthy": 25,
+        "freeSockets": 100
+      },
+      "sendElapsedMs": 4191.4,
+      "deliveryWaitMs": 63.9,
+      "totalElapsedMs": 4255.3,
+      "throughputMessagesPerSecond": 59.6,
+      "overallThroughputMessagesPerSecond": 58.8,
+      "latencyMs": {
+        "count": 250,
+        "min": 262,
+        "mean": 416.55,
+        "p50": 432.66,
+        "p95": 449.72,
+        "p99": 463.57,
+        "max": 465.41
+      },
+      "successfulLatencyMs": {
+        "count": 250,
+        "min": 262,
+        "mean": 416.55,
+        "p50": 432.66,
+        "p95": 449.72,
+        "p99": 463.57,
+        "max": 465.41
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 250,
+        "deliveredExactlyOnce": 250,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 250,
+        "expectedSenderEchoes": 250,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 250,
+          "min": 260.94,
+          "mean": 415.5,
+          "p50": 431.77,
+          "p95": 448.92,
+          "p99": 462.64,
+          "max": 464.32
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 250,
+          "min": -5.19,
+          "mean": -1.04,
+          "p50": -0.94,
+          "p95": -0.71,
+          "p99": -0.35,
+          "max": -0.23
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 250,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 1750,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 81131.8,
+        "commandMsPerSuccessfulSend": 324.53,
+        "maxConcurrentCommands": 25,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 1250,
+            "totalMs": 56798.5,
+            "avgMs": 45.439,
+            "maxMs": 137.22,
+            "failures": 0
+          },
+          "insert": {
+            "count": 250,
+            "totalMs": 12472.3,
+            "avgMs": 49.889,
+            "maxMs": 66.09,
+            "failures": 0
+          },
+          "update": {
+            "count": 250,
+            "totalMs": 11861,
+            "avgMs": 47.444,
+            "maxMs": 72,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 1750,
+        "connectionCheckedOut": 1750,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 25,
+        "utilizationPercent": 25,
+        "checkoutWaitMs": {
+          "count": 1750,
+          "min": 0,
+          "mean": 0.03,
+          "p50": 0.03,
+          "p95": 0.05,
+          "max": 0.31
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 48.811,
+          "p50": 40.698,
+          "p95": 104.137,
+          "p99": 125.501,
+          "max": 127.861
+        },
+        "cpu": {
+          "userMs": 3907,
+          "systemMs": 547,
+          "totalMs": 4454,
+          "utilizationPercentOfOneCore": 104.5
+        },
+        "memoryMb": {
+          "rss": 154.8,
+          "heapUsed": 76.2,
+          "heapTotal": 108.7,
+          "rssDelta": 13.1
+        }
+      }
+    },
+    {
+      "users": 25,
+      "socketsConnected": 25,
+      "mode": "burst",
+      "messagesPerUser": 10,
+      "messagesRequested": 250,
+      "sendSuccesses": 250,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 250,
+        "attempts": 1,
+        "lastAttemptHealthy": 250,
+        "freeSockets": 250
+      },
+      "sendElapsedMs": 4479.2,
+      "deliveryWaitMs": 71.5,
+      "totalElapsedMs": 4550.7,
+      "throughputMessagesPerSecond": 55.8,
+      "overallThroughputMessagesPerSecond": 54.9,
+      "latencyMs": {
+        "count": 250,
+        "min": 3517.22,
+        "mean": 4141.38,
+        "p50": 4149.92,
+        "p95": 4414.03,
+        "p99": 4440.48,
+        "max": 4453.01
+      },
+      "successfulLatencyMs": {
+        "count": 250,
+        "min": 3517.22,
+        "mean": 4141.38,
+        "p50": 4149.92,
+        "p95": 4414.03,
+        "p99": 4440.48,
+        "max": 4453.01
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 250,
+        "deliveredExactlyOnce": 250,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 250,
+        "expectedSenderEchoes": 250,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 250,
+          "min": 3516.03,
+          "mean": 4140.41,
+          "p50": 4149.05,
+          "p95": 4412.83,
+          "p99": 4439.56,
+          "max": 4451.66
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 250,
+          "min": -2.21,
+          "mean": -0.96,
+          "p50": -0.91,
+          "p95": -0.72,
+          "p99": -0.66,
+          "max": -0.62
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 250,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 1750,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 159069.5,
+        "commandMsPerSuccessfulSend": 636.28,
+        "maxConcurrentCommands": 46,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 1250,
+            "totalMs": 116871.7,
+            "avgMs": 93.497,
+            "maxMs": 1158.96,
+            "failures": 0
+          },
+          "insert": {
+            "count": 250,
+            "totalMs": 17607.6,
+            "avgMs": 70.43,
+            "maxMs": 100.3,
+            "failures": 0
+          },
+          "update": {
+            "count": 250,
+            "totalMs": 24590.1,
+            "avgMs": 98.361,
+            "maxMs": 589.18,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 20,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 1750,
+        "connectionCheckedOut": 1750,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 46,
+        "utilizationPercent": 46,
+        "checkoutWaitMs": {
+          "count": 1750,
+          "min": 0.03,
+          "mean": 409.38,
+          "p50": 352.58,
+          "p95": 800.95,
+          "max": 1017.2
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 156.514,
+          "p50": 64.782,
+          "p95": 670.564,
+          "p99": 687.342,
+          "max": 687.342
+        },
+        "cpu": {
+          "userMs": 4172,
+          "systemMs": 640,
+          "totalMs": 4812,
+          "utilizationPercentOfOneCore": 105.6
+        },
+        "memoryMb": {
+          "rss": 163.3,
+          "heapUsed": 57.3,
+          "heapTotal": 113.7,
+          "rssDelta": 6.8
+        }
+      }
+    },
+    {
+      "users": 50,
+      "socketsConnected": 50,
+      "mode": "sequential",
+      "messagesPerUser": 10,
+      "messagesRequested": 500,
+      "sendSuccesses": 500,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 1,
+        "attempts": 1,
+        "lastAttemptHealthy": 1,
+        "freeSockets": 250
+      },
+      "sendElapsedMs": 10183.5,
+      "deliveryWaitMs": 62.5,
+      "totalElapsedMs": 10246,
+      "throughputMessagesPerSecond": 49.1,
+      "overallThroughputMessagesPerSecond": 48.8,
+      "latencyMs": {
+        "count": 500,
+        "min": 6.01,
+        "mean": 20.26,
+        "p50": 21.11,
+        "p95": 29.07,
+        "p99": 32.21,
+        "max": 36.46
+      },
+      "successfulLatencyMs": {
+        "count": 500,
+        "min": 6.01,
+        "mean": 20.26,
+        "p50": 21.11,
+        "p95": 29.07,
+        "p99": 32.21,
+        "max": 36.46
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 500,
+        "deliveredExactlyOnce": 500,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 500,
+        "expectedSenderEchoes": 500,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 500,
+          "min": 5.86,
+          "mean": 19.62,
+          "p50": 20.4,
+          "p95": 28.32,
+          "p99": 31.22,
+          "max": 35.33
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 500,
+          "min": -2.72,
+          "mean": -0.64,
+          "p50": -0.61,
+          "p95": -0.19,
+          "p99": -0.15,
+          "max": -0.14
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 500,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 3552,
+        "commandsPerSuccessfulSend": 7.1,
+        "totalCommandMs": 4468,
+        "commandMsPerSuccessfulSend": 8.94,
+        "maxConcurrentCommands": 1,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 2526,
+            "totalMs": 3234.3,
+            "avgMs": 1.28,
+            "maxMs": 6.35,
+            "failures": 0
+          },
+          "insert": {
+            "count": 500,
+            "totalMs": 579.2,
+            "avgMs": 1.158,
+            "maxMs": 3.63,
+            "failures": 0
+          },
+          "update": {
+            "count": 500,
+            "totalMs": 605.7,
+            "avgMs": 1.211,
+            "maxMs": 4.26,
+            "failures": 0
+          },
+          "findAndModify": {
+            "count": 26,
+            "totalMs": 48.9,
+            "avgMs": 1.879,
+            "maxMs": 2.92,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 0,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 3552,
+        "connectionCheckedOut": 3552,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 1,
+        "utilizationPercent": 1,
+        "checkoutWaitMs": {
+          "count": 3552,
+          "min": 0,
+          "mean": 0.02,
+          "p50": 0.02,
+          "p95": 0.04,
+          "max": 0.36
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 11.324,
+          "p50": 10.928,
+          "p95": 14.549,
+          "p99": 15.77,
+          "max": 25.412
+        },
+        "cpu": {
+          "userMs": 6625,
+          "systemMs": 1422,
+          "totalMs": 8047,
+          "utilizationPercentOfOneCore": 78.5
+        },
+        "memoryMb": {
+          "rss": 164.4,
+          "heapUsed": 74.5,
+          "heapTotal": 113.7,
+          "rssDelta": 1
+        }
+      }
+    },
+    {
+      "users": 50,
+      "socketsConnected": 50,
+      "mode": "sustained",
+      "messagesPerUser": 10,
+      "messagesRequested": 500,
+      "sendSuccesses": 500,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 50,
+        "attempts": 1,
+        "lastAttemptHealthy": 50,
+        "freeSockets": 50
+      },
+      "sendElapsedMs": 8099.9,
+      "deliveryWaitMs": 62.7,
+      "totalElapsedMs": 8162.6,
+      "throughputMessagesPerSecond": 61.7,
+      "overallThroughputMessagesPerSecond": 61.3,
+      "latencyMs": {
+        "count": 500,
+        "min": 477.05,
+        "mean": 804.35,
+        "p50": 821.64,
+        "p95": 923.73,
+        "p99": 926.17,
+        "max": 1058.84
+      },
+      "successfulLatencyMs": {
+        "count": 500,
+        "min": 477.05,
+        "mean": 804.35,
+        "p50": 821.64,
+        "p95": 923.73,
+        "p99": 926.17,
+        "max": 1058.84
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 500,
+        "deliveredExactlyOnce": 500,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 500,
+        "expectedSenderEchoes": 500,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 500,
+          "min": 476.1,
+          "mean": 803.51,
+          "p50": 820.53,
+          "p95": 922.85,
+          "p99": 925.01,
+          "max": 1058
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 500,
+          "min": -2.9,
+          "mean": -0.84,
+          "p50": -0.78,
+          "p95": -0.61,
+          "p99": -0.51,
+          "max": -0.16
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 500,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 3500,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 323914.9,
+        "commandMsPerSuccessfulSend": 647.83,
+        "maxConcurrentCommands": 50,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 2500,
+            "totalMs": 233364.5,
+            "avgMs": 93.346,
+            "maxMs": 239.16,
+            "failures": 0
+          },
+          "insert": {
+            "count": 500,
+            "totalMs": 48599.7,
+            "avgMs": 97.199,
+            "maxMs": 242.55,
+            "failures": 0
+          },
+          "update": {
+            "count": 500,
+            "totalMs": 41950.8,
+            "avgMs": 83.902,
+            "maxMs": 113.11,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 2,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 3500,
+        "connectionCheckedOut": 3500,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 50,
+        "utilizationPercent": 50,
+        "checkoutWaitMs": {
+          "count": 3500,
+          "min": 0.01,
+          "mean": 0.13,
+          "p50": 0.03,
+          "p95": 0.06,
+          "max": 9.1
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 94.724,
+          "p50": 79.954,
+          "p95": 195.428,
+          "p99": 224.395,
+          "max": 231.604
+        },
+        "cpu": {
+          "userMs": 7375,
+          "systemMs": 860,
+          "totalMs": 8235,
+          "utilizationPercentOfOneCore": 100.8
+        },
+        "memoryMb": {
+          "rss": 185,
+          "heapUsed": 112.5,
+          "heapTotal": 135.2,
+          "rssDelta": 20.5
+        }
+      }
+    },
+    {
+      "users": 50,
+      "socketsConnected": 50,
+      "mode": "burst",
+      "messagesPerUser": 10,
+      "messagesRequested": 500,
+      "sendSuccesses": 500,
+      "sendFailures": 0,
+      "unexpectedDuplicateResponses": 0,
+      "errorRatePercent": 0,
+      "errorSamples": [],
+      "httpPoolWarmup": {
+        "requestedSockets": 500,
+        "attempts": 1,
+        "lastAttemptHealthy": 500,
+        "freeSockets": 500
+      },
+      "sendElapsedMs": 8427.9,
+      "deliveryWaitMs": 65.6,
+      "totalElapsedMs": 8493.6,
+      "throughputMessagesPerSecond": 59.3,
+      "overallThroughputMessagesPerSecond": 58.9,
+      "latencyMs": {
+        "count": 500,
+        "min": 5712.42,
+        "mean": 7798.15,
+        "p50": 7835.23,
+        "p95": 8318.22,
+        "p99": 8387.08,
+        "max": 8406.85
+      },
+      "successfulLatencyMs": {
+        "count": 500,
+        "min": 5712.42,
+        "mean": 7798.15,
+        "p50": 7835.23,
+        "p95": 8318.22,
+        "p99": 8387.08,
+        "max": 8406.85
+      },
+      "delivery": {
+        "expectedRecipientDeliveries": 500,
+        "deliveredExactlyOnce": 500,
+        "recipientMissing": 0,
+        "duplicateRecipients": 0,
+        "duplicateRecipientEvents": 0,
+        "senderEchoDelivered": 500,
+        "expectedSenderEchoes": 500,
+        "unexpectedEvents": 0,
+        "misroutedEvents": 0,
+        "payloadMismatches": 0,
+        "socketDeliveryFromSendStartMs": {
+          "count": 500,
+          "min": 5710.56,
+          "mean": 7797.34,
+          "p50": 7834.51,
+          "p95": 8316.87,
+          "p99": 8386.15,
+          "max": 8405.98
+        },
+        "socketArrivalRelativeToHttpEndMs": {
+          "count": 500,
+          "min": -1.98,
+          "mean": -0.82,
+          "p50": -0.77,
+          "p95": -0.59,
+          "p99": -0.47,
+          "max": -0.16
+        }
+      },
+      "persistence": {
+        "messagesPersisted": 500,
+        "matchesSuccessfulSends": true,
+        "messagesMissingDeliveredAtWhileReceiverOnline": 0
+      },
+      "database": {
+        "totalCommands": 3500,
+        "commandsPerSuccessfulSend": 7,
+        "totalCommandMs": 493779.3,
+        "commandMsPerSuccessfulSend": 987.56,
+        "maxConcurrentCommands": 70,
+        "failures": 0,
+        "byCommand": {
+          "find": {
+            "count": 2500,
+            "totalMs": 361661.7,
+            "avgMs": 144.665,
+            "maxMs": 2166.47,
+            "failures": 0
+          },
+          "insert": {
+            "count": 500,
+            "totalMs": 59739.6,
+            "avgMs": 119.479,
+            "maxMs": 1192.47,
+            "failures": 0
+          },
+          "update": {
+            "count": 500,
+            "totalMs": 72378,
+            "avgMs": 144.756,
+            "maxMs": 845.66,
+            "failures": 0
+          }
+        }
+      },
+      "pool": {
+        "maxPoolSize": 100,
+        "minPoolSize": 0,
+        "maxConnecting": 2,
+        "connectionCreated": 22,
+        "connectionClosed": 0,
+        "connectionCheckOutStarted": 3500,
+        "connectionCheckedOut": 3500,
+        "connectionCheckOutFailed": 0,
+        "maxConcurrentCheckedOut": 70,
+        "utilizationPercent": 70,
+        "checkoutWaitMs": {
+          "count": 3500,
+          "min": 0.01,
+          "mean": 813.45,
+          "p50": 745.73,
+          "p95": 1471.33,
+          "max": 1906.51
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 242.275,
+          "p50": 99.811,
+          "p95": 866.124,
+          "p99": 1154.482,
+          "max": 1154.482
+        },
+        "cpu": {
+          "userMs": 8046,
+          "systemMs": 984,
+          "totalMs": 9030,
+          "utilizationPercentOfOneCore": 106.2
+        },
+        "memoryMb": {
+          "rss": 205.4,
+          "heapUsed": 108.3,
+          "heapTotal": 139,
+          "rssDelta": 16.8
+        }
+      }
+    }
+  ],
+  "microBenchmarks": {
+    "rawHttpFloor": {
+      "description": "Bare Node http.createServer JSON response in the harness process (loopback + undici client floor)",
+      "sequential": {
+        "count": 200,
+        "min": 1.71,
+        "mean": 2.42,
+        "p50": 2.25,
+        "p95": 3.24,
+        "p99": 5.06,
+        "max": 12.05
+      },
+      "bursts": [
+        {
+          "concurrency": 10,
+          "elapsedMs": 39.9,
+          "throughputRequestsPerSecond": 250.9,
+          "latencyMs": {
+            "count": 10,
+            "min": 27.77,
+            "mean": 32.31,
+            "p50": 32.74,
+            "p95": 33.62,
+            "p99": 33.62,
+            "max": 33.62
+          }
+        },
+        {
+          "concurrency": 25,
+          "elapsedMs": 85.2,
+          "throughputRequestsPerSecond": 293.4,
+          "latencyMs": {
+            "count": 25,
+            "min": 53.94,
+            "mean": 68.07,
+            "p50": 68.54,
+            "p95": 73.81,
+            "p99": 74.34,
+            "max": 74.34
+          }
+        },
+        {
+          "concurrency": 50,
+          "elapsedMs": 153.7,
+          "throughputRequestsPerSecond": 325.4,
+          "latencyMs": {
+            "count": 50,
+            "min": 88.19,
+            "mean": 117.6,
+            "p50": 122.34,
+            "p95": 132.79,
+            "p99": 133.88,
+            "max": 133.88
+          }
+        },
+        {
+          "concurrency": 80,
+          "elapsedMs": 219.9,
+          "throughputRequestsPerSecond": 363.9,
+          "latencyMs": {
+            "count": 80,
+            "min": 116.1,
+            "mean": 157.54,
+            "p50": 173.76,
+            "p95": 189.45,
+            "p99": 191.44,
+            "max": 191.44
+          }
+        },
+        {
+          "concurrency": 100,
+          "elapsedMs": 221,
+          "throughputRequestsPerSecond": 452.5,
+          "latencyMs": {
+            "count": 100,
+            "min": 120.32,
+            "mean": 150.3,
+            "p50": 146.24,
+            "p95": 186.41,
+            "p99": 188.55,
+            "max": 189.1
+          }
+        }
+      ]
+    },
+    "endpoints": [
+      {
+        "path": "/healthz",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 0.32,
+          "mean": 1.59,
+          "p50": 1.49,
+          "p95": 3.09,
+          "p99": 4.46,
+          "max": 4.64
+        },
+        "databaseCommandsPerRequest": 0,
+        "database": {
+          "totalCommands": 0,
+          "byCommand": {}
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 10.517,
+            "p50": 10.461,
+            "p95": 11.158,
+            "p99": 11.69,
+            "max": 11.69
+          },
+          "cpu": {
+            "userMs": 235,
+            "systemMs": 47,
+            "totalMs": 282,
+            "utilizationPercentOfOneCore": 165.3
+          }
+        }
+      },
+      {
+        "path": "/readyz",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 0.62,
+          "mean": 1.93,
+          "p50": 2.03,
+          "p95": 2.85,
+          "p99": 3.7,
+          "max": 3.84
+        },
+        "databaseCommandsPerRequest": 0,
+        "database": {
+          "totalCommands": 0,
+          "byCommand": {}
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 10.313,
+            "p50": 10.346,
+            "p95": 11.223,
+            "p99": 11.428,
+            "max": 11.428
+          },
+          "cpu": {
+            "userMs": 94,
+            "systemMs": 31,
+            "totalMs": 125,
+            "utilizationPercentOfOneCore": 61.7
+          }
+        }
+      },
+      {
+        "path": "/api/user/csrf",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 0.4,
+          "mean": 1.11,
+          "p50": 0.99,
+          "p95": 2.01,
+          "p99": 2.47,
+          "max": 2.73
+        },
+        "databaseCommandsPerRequest": 0,
+        "database": {
+          "totalCommands": 0,
+          "byCommand": {}
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 10.281,
+            "p50": 10.011,
+            "p95": 11.305,
+            "p99": 11.305,
+            "max": 11.305
+          },
+          "cpu": {
+            "userMs": 62,
+            "systemMs": 16,
+            "totalMs": 78,
+            "utilizationPercentOfOneCore": 66.8
+          }
+        }
+      },
+      {
+        "path": "/api/user/me",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 3.47,
+          "mean": 7.5,
+          "p50": 6.73,
+          "p95": 14.57,
+          "p99": 16.93,
+          "max": 17.51
+        },
+        "databaseCommandsPerRequest": 2,
+        "database": {
+          "totalCommands": 200,
+          "byCommand": {
+            "find": {
+              "count": 200,
+              "totalMs": 233.9,
+              "avgMs": 1.169,
+              "maxMs": 5.64,
+              "failures": 0
+            }
+          }
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 11.852,
+            "p50": 11.461,
+            "p95": 15.655,
+            "p99": 16.343,
+            "max": 16.654
+          },
+          "cpu": {
+            "userMs": 563,
+            "systemMs": 47,
+            "totalMs": 610,
+            "utilizationPercentOfOneCore": 80
+          }
+        }
+      },
+      {
+        "path": "/api/user/allusers",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 2.85,
+          "mean": 7.68,
+          "p50": 7.08,
+          "p95": 12.44,
+          "p99": 18.13,
+          "max": 18.48
+        },
+        "databaseCommandsPerRequest": 3,
+        "database": {
+          "totalCommands": 300,
+          "byCommand": {
+            "find": {
+              "count": 300,
+              "totalMs": 257.5,
+              "avgMs": 0.858,
+              "maxMs": 3.23,
+              "failures": 0
+            }
+          }
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 10.812,
+            "p50": 10.445,
+            "p95": 13.058,
+            "p99": 14.295,
+            "max": 14.68
+          },
+          "cpu": {
+            "userMs": 500,
+            "systemMs": 63,
+            "totalMs": 563,
+            "utilizationPercentOfOneCore": 72.2
+          }
+        }
+      },
+      {
+        "path": "/api/message/conversations",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 7.22,
+          "mean": 21.02,
+          "p50": 20.15,
+          "p95": 32.96,
+          "p99": 37.46,
+          "max": 40.08
+        },
+        "databaseCommandsPerRequest": 6,
+        "database": {
+          "totalCommands": 600,
+          "byCommand": {
+            "find": {
+              "count": 400,
+              "totalMs": 531.7,
+              "avgMs": 1.329,
+              "maxMs": 5.15,
+              "failures": 0
+            },
+            "aggregate": {
+              "count": 200,
+              "totalMs": 691,
+              "avgMs": 3.455,
+              "maxMs": 9.31,
+              "failures": 0
+            }
+          }
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 11.446,
+            "p50": 11.043,
+            "p95": 14.737,
+            "p99": 16.237,
+            "max": 16.646
+          },
+          "cpu": {
+            "userMs": 1313,
+            "systemMs": 297,
+            "totalMs": 1610,
+            "utilizationPercentOfOneCore": 76.1
+          }
+        }
+      },
+      {
+        "path": "/api/message/unread",
+        "requests": 100,
+        "statuses": {
+          "200": 100
+        },
+        "latencyMs": {
+          "count": 100,
+          "min": 4.03,
+          "mean": 12.34,
+          "p50": 13.4,
+          "p95": 18.34,
+          "p99": 20.24,
+          "max": 20.66
+        },
+        "databaseCommandsPerRequest": 3,
+        "database": {
+          "totalCommands": 300,
+          "byCommand": {
+            "find": {
+              "count": 200,
+              "totalMs": 258.2,
+              "avgMs": 1.291,
+              "maxMs": 3.73,
+              "failures": 0
+            },
+            "aggregate": {
+              "count": 100,
+              "totalMs": 316,
+              "avgMs": 3.16,
+              "maxMs": 5.94,
+              "failures": 0
+            }
+          }
+        },
+        "server": {
+          "eventLoopDelayMs": {
+            "mean": 11.471,
+            "p50": 10.83,
+            "p95": 14.746,
+            "p99": 16.843,
+            "max": 18.334
+          },
+          "cpu": {
+            "userMs": 656,
+            "systemMs": 16,
+            "totalMs": 672,
+            "utilizationPercentOfOneCore": 53.9
+          }
+        }
+      }
+    ],
+    "authLookupConcurrent": {
+      "path": "/api/user/me",
+      "concurrencyWorkers": 20,
+      "requestsPerWorker": 5,
+      "totalRequests": 100,
+      "totalConcurrency": 100,
+      "statuses": {
+        "200": 100
+      },
+      "elapsedMs": 646.3,
+      "throughputRequestsPerSecond": 154.7,
+      "latencyMs": {
+        "count": 100,
+        "min": 23.19,
+        "mean": 126.41,
+        "p50": 145.29,
+        "p95": 172.57,
+        "p99": 173.19,
+        "max": 173.24
+      },
+      "databaseCommandsPerRequest": 2,
+      "database": {
+        "totalCommands": 200,
+        "byCommand": {
+          "find": {
+            "count": 200,
+            "totalMs": 7800.5,
+            "avgMs": 39.003,
+            "maxMs": 95.4,
+            "failures": 0
+          }
+        }
+      },
+      "server": {
+        "eventLoopDelayMs": {
+          "mean": 48.244,
+          "p50": 49.283,
+          "p95": 75.825,
+          "p99": 76.284,
+          "max": 76.284
+        },
+        "cpu": {
+          "userMs": 859,
+          "systemMs": 15,
+          "totalMs": 874,
+          "utilizationPercentOfOneCore": 135
+        }
+      }
+    }
+  },
+  "profiling": {
+    "description": "Separate pass with MongoDB profiler level 2 enabled on the disposable benchmark database; not part of the latency measurements. Server-side millis resolution is 1ms.",
+    "users": 10,
+    "mode": "sustained",
+    "messagesPerUser": 5,
+    "sendSuccesses": 50,
+    "sendElapsedMs": 880.7,
+    "operations": [
+      {
+        "namespace": "chatapp_perf.users",
+        "op": "query",
+        "count": 100,
+        "totalServerMillis": 0,
+        "avgServerMillis": 0,
+        "maxServerMillis": 0
+      },
+      {
+        "namespace": "chatapp_perf.sessions",
+        "op": "query",
+        "count": 50,
+        "totalServerMillis": 2,
+        "avgServerMillis": 0.04,
+        "maxServerMillis": 1
+      },
+      {
+        "namespace": "chatapp_perf.messages",
+        "op": "query",
+        "count": 50,
+        "totalServerMillis": 23,
+        "avgServerMillis": 0.46,
+        "maxServerMillis": 1
+      },
+      {
+        "namespace": "chatapp_perf.messages",
+        "op": "insert",
+        "count": 50,
+        "totalServerMillis": 0,
+        "avgServerMillis": 0,
+        "maxServerMillis": 0
+      },
+      {
+        "namespace": "chatapp_perf.conversations",
+        "op": "update",
+        "count": 50,
+        "totalServerMillis": 0,
+        "avgServerMillis": 0,
+        "maxServerMillis": 0
+      },
+      {
+        "namespace": "chatapp_perf.conversations",
+        "op": "query",
+        "count": 50,
+        "totalServerMillis": 0,
+        "avgServerMillis": 0,
+        "maxServerMillis": 0
+      }
+    ]
+  },
+  "limitations": [
+    "Single-machine loopback benchmark: client, backend child process and mongod share the same CPU/RAM/disk.",
+    "Rate limiting is disabled for the benchmark run (RATE_LIMIT_DISABLED=true, NODE_ENV=production); rate-limit enforcement is covered by functional tests instead.",
+    "mongodb-memory-server runs a standalone mongod (no replica set): writes use the driver default write concern for standalone (w:1); replica-set majority acknowledgement latency is not represented.",
+    "Latency numbers include client-side node:http/JSON overhead; they represent end-to-end client-observed latency, not isolated server processing time.",
+    "HTTP requests use a pre-warmed persistent keep-alive connection pool. This avoids a Windows loopback SYN-backlog/port-allocation artifact seen when hundreds of new sockets are created in the same instant (ECONNREFUSED on a bare Node HTTP server), and it favors throughput versus each request opening a fresh TCP connection.",
+    "Burst mode holds messagesPerUser*users known requests open at once through the pre-opened pool (concurrency = users * messages per user); the effective send concurrency during ramp-up is not separately throttled or rate-limited on the client.",
+    "Benchmark instrumentation adds overhead: MongoDB command monitoring events, pool listeners, and the 10ms event-loop-delay histogram run inside the measured backend process, so absolute CPU numbers include instrumentation and throughput is a conservative lower bound.",
+    "Conversations are created on first use per sender/receiver pair and then cached in process by the bounded conversationId cache; the 5-user, 10-user and 25-user runs warm pairs used by later larger runs. First-contact cold-path cost is therefore measured mainly in the smallest user run and is noted separately from steady-state sends.",
+    "The raw Node HTTP floor is measured inside the harness process using global fetch and only serves as a sanity bound; it is not directly comparable one-to-one with the pre-warmed raw node:http agent used for application latency.",
+    "Several earlier exploratory runs under the same Windows host hit loopback ECONNREFUSED at 500 simultaneous new connections with a bare Node server as well as the app; those artifacts were diagnosed separately and are not part of the final before/after numbers.",
+    "Results are specific to this machine, OS, Node version and mongod version; compare before/after on the same machine."
+  ],
+  "setupMs": 12003.5,
+  "totalDurationMs": 82920.8
+}

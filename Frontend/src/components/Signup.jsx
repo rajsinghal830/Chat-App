@@ -1,188 +1,166 @@
-import React from "react";
 import { useForm } from "react-hook-form";
-import axios from "axios";
-import { useAuth } from "../context/AuthProvider";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import api, { apiErrorMessage } from "../api/client";
+import { useAuth } from "../context/authContext";
+
 function Signup() {
-  const [authUser, setAuthUser] = useAuth();
+  const { setAuthUser } = useAuth();
   const {
     register,
     handleSubmit,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm();
 
   const password = watch("password", "");
-  const confirmPassword = watch("confirmPassword", "");
-
-  const validatePasswordMatch = (value) => {
-    return value === password || "Passwords do not match";
-  };
 
   const onSubmit = async (data) => {
-    const userInfo = {
-      fullname: data.fullname,
-      email: data.email,
-      password: data.password,
-      confirmPassword: data.confirmPassword,
-    };
-    // console.log(userInfo);
-    await axios
-      .post("/api/user/signup", userInfo)
-      .then((response) => {
-        if (response.data) {
-          toast.success("Signup successful");
-        }
-        localStorage.setItem("ChatApp", JSON.stringify(response.data));
-        setAuthUser(response.data);
-      })
-      .catch((error) => {
-        if (error.response) {
-          toast.error("Error: " + error.response.data.error);
-        }
+    try {
+      const response = await api.post("/user/signup", {
+        fullname: data.fullname,
+        email: data.email,
+        password: data.password,
+        confirmPassword: data.confirmPassword,
       });
+      setAuthUser(response.data?.user);
+      toast.success("Signup successful");
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Signup failed. Please try again."));
+    }
   };
+
   return (
-    <>
-      <div className="flex h-screen items-center justify-center">
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="border border-black px-6 py-2 rounded-md space-y-3 w-96"
-        >
-          <h1 className="text-2xl items-center text-blue-600 font-bold">
-            Messenger
-          </h1>
+    <main className="min-h-[100dvh] bg-slate-950 text-gray-100 flex items-center justify-center px-4">
+      <form
+        noValidate
+        onSubmit={handleSubmit(onSubmit)}
+        className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 px-6 py-6 space-y-4 shadow-xl"
+      >
+        <h1 className="text-2xl font-bold text-blue-500">Messenger</h1>
+        <h2 className="text-xl font-semibold">
+          Create a new <span className="text-blue-400">Account</span>
+        </h2>
 
-          <h2 className="text-2xl items-center">
-            Create a new{" "}
-            <span className="text-blue-600 font-semibold">Account</span>
-          </h2>
-         
-          {/* Fullname */}
-          <label className="input input-bordered flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              className="w-4 h-4 opacity-70"
-            >
-              <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12.735 14c.618 0 1.093-.561.872-1.139a6.002 6.002 0 0 0-11.215 0c-.22.578.254 1.139.872 1.139h9.47Z" />
-            </svg>
-            <input
-              type="text"
-              className="grow"
-              placeholder="Fullname"
-              {...register("fullname", { required: true })}
-            />
+        <div className="space-y-1">
+          <label htmlFor="signup-fullname" className="text-sm text-gray-300">
+            Full name
           </label>
+          <input
+            id="signup-fullname"
+            type="text"
+            autoComplete="name"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 outline-none focus:border-blue-500"
+            placeholder="Your full name"
+            aria-invalid={errors.fullname ? "true" : "false"}
+            {...register("fullname", {
+              required: "Full name is required",
+              maxLength: { value: 80, message: "Full name is too long" },
+              validate: (value) =>
+                value.trim().length > 0 || "Full name is required",
+            })}
+          />
           {errors.fullname && (
-            <span className="text-red-500 text-sm font-semibold">
-              This field is required
-            </span>
-          )}
-          {/* Email */}
-          <label className="input input-bordered flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              className="w-4 h-4 opacity-70"
-            >
-              <path d="M2.5 3A1.5 1.5 0 0 0 1 4.5v.793c.026.009.051.02.076.032L7.674 8.51c.206.1.446.1.652 0l6.598-3.185A.755.755 0 0 1 15 5.293V4.5A1.5 1.5 0 0 0 13.5 3h-11Z" />
-              <path d="M15 6.954 8.978 9.86a2.25 2.25 0 0 1-1.956 0L1 6.954V11.5A1.5 1.5 0 0 0 2.5 13h11a1.5 1.5 0 0 0 1.5-1.5V6.954Z" />
-            </svg>
-            <input
-              type="email"
-              className="grow"
-              placeholder="Email"
-              {...register("email", { required: true })}
-            />
-          </label>
-          {errors.email && (
-            <span className="text-red-500 text-sm font-semibold">
-              This field is required
-            </span>
-          )}
-
-          {/* Password */}
-          <label className="input input-bordered flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              className="w-4 h-4 opacity-70"
-            >
-              <path
-                fillRule="evenodd"
-                d="M14 6a4 4 0 0 1-4.899 3.899l-1.955 1.955a.5.5 0 0 1-.353.146H5v1.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-2.293a.5.5 0 0 1 .146-.353l3.955-3.955A4 4 0 1 1 14 6Zm-4-2a.75.75 0 0 0 0 1.5.5.5 0 0 1 .5.5.75.75 0 0 0 1.5 0 2 2 0 0 0-2-2Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <input
-              type="password"
-              className="grow"
-              placeholder="password"
-              {...register("password", { required: true })}
-            />
-          </label>
-          {errors.password && (
-            <span className="text-red-500 text-sm font-semibold">
-              This field is required
-            </span>
-          )}
-
-          {/*Confirm Password */}
-          <label className="input input-bordered flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              className="w-4 h-4 opacity-70"
-            >
-              <path
-                fillRule="evenodd"
-                d="M14 6a4 4 0 0 1-4.899 3.899l-1.955 1.955a.5.5 0 0 1-.353.146H5v1.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-2.293a.5.5 0 0 1 .146-.353l3.955-3.955A4 4 0 1 1 14 6Zm-4-2a.75.75 0 0 0 0 1.5.5.5 0 0 1 .5.5.75.75 0 0 0 1.5 0 2 2 0 0 0-2-2Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <input
-              type="password"
-              className="grow"
-              placeholder="confirm password"
-              {...register("confirmPassword", {
-                required: true,
-                validate: validatePasswordMatch,
-              })}
-            />
-          </label>
-          {errors.confirmPassword && (
-            <span className="text-red-500 text-sm font-semibold">
-              {errors.confirmPassword.message}
-            </span>
-          )}
-
-          {/* Text & Button */}
-          <div className="flex justify-center">
-              <input
-                type="submit"
-                value="Signup"
-                className="text-white bg-blue-600 cursor-pointer w-full rounded-lg py-2"
-              ></input>
-            </div>
-            <p>
-              Have any Account?{" "}
-              <Link
-                to={"/login"}
-                className="text-blue-500 underline cursor-pointer ml-1"
-              >
-                {" "}
-                Login
-              </Link>
+            <p role="alert" className="text-sm font-semibold text-red-400">
+              {errors.fullname.message}
             </p>
-        </form>
-      </div>
-    </>
+          )}
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="signup-email" className="text-sm text-gray-300">
+            Email
+          </label>
+          <input
+            id="signup-email"
+            type="email"
+            autoComplete="email"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 outline-none focus:border-blue-500"
+            placeholder="you@example.com"
+            aria-invalid={errors.email ? "true" : "false"}
+            {...register("email", {
+              required: "Email is required",
+              maxLength: { value: 254, message: "Email is too long" },
+            })}
+          />
+          {errors.email && (
+            <p role="alert" className="text-sm font-semibold text-red-400">
+              {errors.email.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="signup-password" className="text-sm text-gray-300">
+            Password
+          </label>
+          <input
+            id="signup-password"
+            type="password"
+            autoComplete="new-password"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 outline-none focus:border-blue-500"
+            placeholder="At least 8 characters"
+            aria-invalid={errors.password ? "true" : "false"}
+            {...register("password", {
+              required: "Password is required",
+              minLength: { value: 8, message: "Use at least 8 characters" },
+              validate: {
+                maxBytes: (value) =>
+                  new TextEncoder().encode(value).length <= 72 ||
+                  "Password must be at most 72 bytes",
+              },
+            })}
+          />
+          {errors.password && (
+            <p role="alert" className="text-sm font-semibold text-red-400">
+              {errors.password.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1">
+          <label
+            htmlFor="signup-confirm-password"
+            className="text-sm text-gray-300"
+          >
+            Confirm password
+          </label>
+          <input
+            id="signup-confirm-password"
+            type="password"
+            autoComplete="new-password"
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 outline-none focus:border-blue-500"
+            placeholder="Repeat your password"
+            aria-invalid={errors.confirmPassword ? "true" : "false"}
+            {...register("confirmPassword", {
+              required: "Please confirm your password",
+              validate: (value) =>
+                value === password || "Passwords do not match",
+            })}
+          />
+          {errors.confirmPassword && (
+            <p role="alert" className="text-sm font-semibold text-red-400">
+              {errors.confirmPassword.message}
+            </p>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? "Creating account…" : "Signup"}
+        </button>
+
+        <p className="text-sm text-gray-300">
+          Already have an account?{" "}
+          <Link to="/login" className="text-blue-400 underline">
+            Login
+          </Link>
+        </p>
+      </form>
+    </main>
   );
 }
 

@@ -1,64 +1,57 @@
-import React, { useEffect } from "react";
 import Chatuser from "./Chatuser";
+import MessageSearch from "./MessageSearch";
 import Messages from "./Messages";
 import Typesend from "./Typesend";
-import useConversation from "../../statemanage/useConversation.js";
-import { useAuth } from "../../context/AuthProvider.jsx";
-import { CiMenuFries } from "react-icons/ci";
+import { useState } from "react";
+import useChatStore from "../../statemanage/useConversation.js";
 
 function Right() {
-  const { selectedConversation, setSelectedConversation } = useConversation();
-  useEffect(() => {
-    return setSelectedConversation(null);
-  }, [setSelectedConversation]);
+  const selectedConversation = useChatStore(
+    (state) => state.selectedConversation
+  );
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  if (!selectedConversation) {
+    return (
+      <section
+        aria-label="Conversation"
+        className="hidden min-w-0 flex-1 items-center justify-center bg-slate-900 p-8 text-center text-gray-400 md:flex"
+      >
+        <div>
+          <h2 className="text-xl font-semibold text-gray-200">
+            Your messages
+          </h2>
+          <p className="mt-2 max-w-sm text-sm">
+            Select a conversation from the list to view messages and start
+            chatting.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <div className="w-full bg-slate-900 text-gray-300">
-      <div>
-        {!selectedConversation ? (
-          <NoChatSelected />
-        ) : (
-          <>
-            <Chatuser />
-            <div
-              className=" flex-1 overflow-y-auto"
-              style={{ maxHeight: "calc(88vh - 8vh)" }}
-            >
-              <Messages />
-            </div>
-            <Typesend />
-          </>
-        )}
-      </div>
-    </div>
+    <section
+      aria-label={`Conversation with ${
+        selectedConversation.fullname || selectedConversation.email || "user"
+      }`}
+      className="flex min-w-0 flex-1 flex-col bg-slate-900"
+    >
+      <Chatuser
+        searchOpen={searchOpen}
+        onToggleSearch={() => setSearchOpen((open) => !open)}
+      />
+      {searchOpen && (
+        <MessageSearch
+          peerId={selectedConversation._id}
+          peerName={selectedConversation.fullname || selectedConversation.email || "user"}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
+      <Messages />
+      <Typesend />
+    </section>
   );
 }
 
 export default Right;
-
-const NoChatSelected = () => {
-  const [authUser] = useAuth();
-  console.log(authUser);
-  return (
-    <>
-      <div className="relative">
-        <label
-          htmlFor="my-drawer-2"
-          className="btn btn-ghost drawer-button lg:hidden absolute left-5"
-        >
-          <CiMenuFries className="text-white text-xl" />
-        </label>
-        <div className="flex h-screen items-center justify-center">
-          <h1 className="text-center">
-            Welcome{" "}
-            <span className="font-semibold text-xl">
-              {authUser.user.fullname}
-            </span>
-            <br />
-            No chat selected, please start conversation by selecting anyone to
-            your contacts
-          </h1>
-        </div>
-      </div>
-    </>
-  );
-};
