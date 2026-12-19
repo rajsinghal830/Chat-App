@@ -1,16 +1,38 @@
-import React from "react";
+import { useEffect } from "react";
 import Left from "./home/Leftpart/Left";
 import Right from "./home/Rightpart/Right";
 import Signup from "./components/Signup";
 import Login from "./components/Login";
-import { useAuth } from "./context/AuthProvider";
+import Loading from "./components/Loading";
+import { useAuth } from "./context/authContext";
+import useRealtimeEvents from "./context/useGetSocketMessage";
 import { Toaster } from "react-hot-toast";
 import Logout from "./home/left1/Logout";
-
 import { Navigate, Route, Routes } from "react-router-dom";
+import { getInitialTheme, applyTheme } from "./utils/theme";
+
+function Home() {
+  return (
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-slate-950 text-gray-100">
+      <Logout />
+      <Left />
+      <Right />
+    </div>
+  );
+}
+
 function App() {
-  const [authUser, setAuthUser] = useAuth();
-  console.log(authUser);
+  const { authUser, loading } = useAuth();
+
+  useEffect(() => {
+    applyTheme(getInitialTheme());
+  }, []);
+
+  // Subscribed once per authenticated socket, independent of the active chat.
+  useRealtimeEvents();
+
+  if (loading) return <Loading />;
+
   return (
     <>
       <Routes>
@@ -18,45 +40,28 @@ function App() {
           path="/"
           element={
             authUser ? (
-              <div className="flex h-screen">
-                <Logout />
-                <Left />
-                <Right />
-              </div>
-
-
-            
+              <Home />
             ) : (
-              <Navigate to={"/login"} />
+              <Navigate to="/login" replace />
             )
           }
         />
         <Route
           path="/login"
-          element={authUser ? <Navigate to="/" /> : <Login />}
+          element={authUser ? <Navigate to="/" replace /> : <Login />}
         />
         <Route
           path="/signup"
-          element={authUser ? <Navigate to="/" /> : <Signup />}
+          element={authUser ? <Navigate to="/" replace /> : <Signup />}
+        />
+        <Route
+          path="*"
+          element={<Navigate to={authUser ? "/" : "/login"} replace />}
         />
       </Routes>
-      <Toaster />
+      <Toaster position="top-right" />
     </>
   );
 }
 
 export default App;
-
-
-
-
-
-
-
-
-
-
-
-
-
- 

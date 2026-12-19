@@ -1,7 +1,67 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@plugin "daisyui";
 
-.flex-1::-webkit-scrollbar {
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: #020617;
+  color: #f3f4f6;
+}
+
+.flex-ankit::-webkit-scrollbar {
   display: none;
+}
+
+/* Light theme overrides keep the existing dark-first utilities intact while
+   allowing an instant, accessible theme switch. */
+.theme-light body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+.theme-light .bg-black,
+.theme-light .bg-slate-950,
+.theme-light .bg-slate-950\/70 {
+  background-color: #f1f5f9 !important;
+}
+.theme-light .bg-slate-900,
+.theme-light .bg-slate-900\/80 {
+  background-color: #ffffff !important;
+}
+.theme-light .bg-slate-800,
+.theme-light .bg-gray-800 {
+  background-color: #e2e8f0 !important;
+}
+.theme-light .bg-slate-700 {
+  background-color: #cbd5e1 !important;
+}
+.theme-light .hover\:bg-slate-800:hover,
+.theme-light .hover\:bg-slate-700:hover {
+  background-color: #e2e8f0 !important;
+}
+.theme-light .text-gray-100,
+.theme-light .text-gray-200,
+.theme-light .text-gray-300 {
+  color: #0f172a !important;
+}
+.theme-light .text-gray-400,
+.theme-light .text-gray-500 {
+  color: #475569 !important;
+}
+.theme-light .border-slate-800,
+.theme-light .border-slate-700,
+.theme-light .border-gray-700 {
+  border-color: #cbd5e1 !important;
+}
+.theme-light .text-blue-100 {
+  color: #dbeafe !important;
 }

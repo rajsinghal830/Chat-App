@@ -1,38 +1,48 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { TbLogout2 } from "react-icons/tb";
-import axios from "axios";
-import Cookies from "js-cookie";
 import toast from "react-hot-toast";
+import { useAuth } from "../../context/authContext";
 
 function Logout() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+
   const handleLogout = async () => {
+    if (loading) return;
     setLoading(true);
     try {
-      const res = await axios.post("/api/user/logout");
-      localStorage.removeItem("ChatApp");
-      Cookies.remove("jwt");
+      const serverConfirmed = await logout();
+      if (serverConfirmed) {
+        toast.success("Logged out successfully");
+      } else {
+        toast.error(
+          "Logged out on this device, but the server could not be reached."
+        );
+      }
+      navigate("/login", { replace: true });
+    } finally {
       setLoading(false);
-      toast.success("Logged out successfully");
-      window.location.reload();
-    } catch (error) {
-      console.log("Error in Logout", error);
-      toast.error("Error in logging out");
     }
   };
+
   return (
-    <>
-      <div className="w-[4%]   bg-slate-950 text-white  flex flex-col justify-end ">
-        <div className="p-3  align-bottom ">
-          <button>
-            <TbLogout2
-              className="text-5xl p-2 hover:bg-gray-600 rounded-lg duration-300"
-              onClick={handleLogout}
-            />
-          </button>
-        </div>
+    <aside className="flex w-14 shrink-0 flex-col justify-end border-r border-slate-800 bg-slate-950 text-white">
+      <div className="p-2">
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loading}
+          aria-label="Log out"
+          title="Log out"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-2xl text-gray-300 transition hover:bg-slate-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <TbLogout2 aria-hidden="true" />
+        </button>
       </div>
-    </>
+    </aside>
   );
 }
+
 export default Logout;

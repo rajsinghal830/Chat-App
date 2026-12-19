@@ -1,0 +1,16 @@
+node_modules
+.env
+.env.*
+!.env.example
+test
+coverage
+backups
+*.log
+*.dump
+*.archive
+migration-checkpoint*.json
+.git
+.gitignore
+Dockerfile
+.dockerignore
+npm-debug.log*
