@@ -1,6 +1,8 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import request from "supertest";
+import { io as ioClient } from "socket.io-client";
 import {
   authHeaders,
   createTestContext,
@@ -294,4 +296,76 @@ test("sockets are disconnected when their server-side session expires", async ()
   assert.deepEqual(revoked, { reason: "session_expired" });
   await disconnectedPromise;
   assert.equal(socket.connected, false);
+});
+
+test("WebSocket-first client falls back to HTTP polling when WebSocket upgrades fail", async () => {
+  const alice = await makeUser("FallbackAlice");
+  const bob = await makeUser("FallbackBob");
+  // Seed a conversation so presence updates are authorized between Alice and Bob.
+  await send(alice, bob.user._id, "hello before fallback");
+
+  let rejectedUpgrades = 0;
+  const targetUrl = new URL(ctx.baseUrl);
+  const proxy = http.createServer((req, res) => {
+    const upstream = http.request(
+      {
+        hostname: targetUrl.hostname,
+        port: targetUrl.port,
+        path: req.url,
+        method: req.method,
+        headers: req.headers,
+      },
+      (upstreamRes) => {
+        res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers);
+        upstreamRes.pipe(res);
+      }
+    );
+    upstream.on("error", () => {
+      if (!res.headersSent) res.writeHead(502);
+      res.end();
+    });
+    req.pipe(upstream);
+  });
+  proxy.on("upgrade", (_req, socket) => {
+    rejectedUpgrades += 1;
+    socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+    socket.destroy();
+  });
+
+  await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+  const proxyAddr = proxy.address();
+  const proxyUrl = `http://127.0.0.1:${proxyAddr.port}`;
+
+  const bobSocket = ctx.connectSocket(bob.cookieHeader);
+  await waitForConnect(bobSocket);
+  const aliceOnlinePromise = waitForEvent(bobSocket, "presenceUpdate", 5000);
+
+  const aliceSocket = ioClient(proxyUrl, {
+    transports: ["websocket", "polling"],
+    tryAllTransports: true,
+    closeOnBeforeunload: true,
+    extraHeaders: {
+      Cookie: alice.cookieHeader,
+      Origin: ctx.config.origins[0],
+    },
+    reconnection: false,
+    timeout: 5000,
+  });
+
+  try {
+    await waitForConnect(aliceSocket, 5000);
+    assert.ok(rejectedUpgrades >= 1, "expected initial WebSocket upgrade to fail at proxy");
+    assert.equal(aliceSocket.io.engine.transport.name, "polling");
+
+    const presence = await aliceOnlinePromise;
+    assert.equal(presence.userId, String(alice.user._id));
+    assert.equal(presence.online, true);
+
+    const serverSocket = ctx.io.sockets.sockets.get(aliceSocket.id);
+    assert.ok(serverSocket?.rooms.has(`user:${alice.user._id}`));
+  } finally {
+    aliceSocket.disconnect();
+    bobSocket.disconnect();
+    await new Promise((resolve) => proxy.close(resolve));
+  }
 });
