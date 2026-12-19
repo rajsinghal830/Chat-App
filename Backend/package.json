@@ -14,7 +14,8 @@
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "test:coverage": "node --test --experimental-test-coverage --test-concurrency=1 test/*.test.js",
     "migrate:conversations": "node scripts/migrate-conversations.js",
-    "load:test": "node scripts/load-test.js"
+    "load:test": "node scripts/load-test.js",
+    "perf:benchmark": "node scripts/perf-benchmark.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
