@@ -14,6 +14,25 @@ const CLIENT_MESSAGE_ID_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;
 const SEARCH_MAX_LENGTH = 100;
 const REPLY_SNAPSHOT_LENGTH = 240;
 
+// pairKey -> conversation _id. Conversations are never deleted or re-keyed in
+// ChatApp, so this bounded read-through metadata cache is safe to keep in
+// memory. It only skips the conversation lookup on the send hot path; every
+// message is still validated, persisted and acknowledged against MongoDB.
+const CONVERSATION_CACHE_MAX = 5000;
+const conversationIdCache = new Map();
+
+function getCachedConversationId(pairKey) {
+  return conversationIdCache.get(pairKey);
+}
+
+function rememberConversation(pairKey, conversationId) {
+  if (conversationIdCache.has(pairKey)) conversationIdCache.delete(pairKey);
+  conversationIdCache.set(pairKey, conversationId);
+  if (conversationIdCache.size > CONVERSATION_CACHE_MAX) {
+    conversationIdCache.delete(conversationIdCache.keys().next().value);
+  }
+}
+
 function requireObjectId(value, field) {
   if (!isValidObjectId(value)) {
     throw badRequest("INVALID_RECIPIENT", `${field} is not a valid user id`);
@@ -54,10 +73,13 @@ function combineFilters(...filters) {
   return { $and: usable };
 }
 
-async function getOrCreateConversation(senderId, receiverId) {
+async function getOrCreateConversation(senderId, receiverId, knownConversation = undefined) {
   const pair = canonicalPair(senderId, receiverId);
 
-  let conversation = await Conversation.findOne({ pairKey: pair.pairKey });
+  // Callers that already looked up the canonical conversation can pass its
+  // value to avoid repeating the same query.
+  let conversation =
+    knownConversation !== undefined ? knownConversation : await Conversation.findOne({ pairKey: pair.pairKey }).lean();
   if (conversation) return conversation;
 
   // Adopt a legacy conversation (members only, no pairKey) instead of creating a second one.
@@ -188,37 +210,101 @@ export const sendMessage = asyncHandler(async (req, res) => {
   }
 
   const { message, clientMessageId, replyToId } = validateMessageInput(req.body);
+  const pair = canonicalPair(senderId, receiverId);
 
-  const existing = await Message.findOne({ senderId, clientMessageId }).lean();
-  if (existing) {
-    if (!receiverMatches(existing, receiverId)) {
-      throw conflict("CLIENT_MESSAGE_ID_CONFLICT", "clientMessageId was already used for another recipient");
+  // Hot path (repeat conversation on this process): the immutable conversation
+  // id comes from the bounded cache, so a message needs only auth, insert and
+  // the lastMessageAt update. Idempotency is still enforced by the unique
+  // (senderId, clientMessageId) index; a duplicate insert resolves to the
+  // original message below.
+  //
+  // Cold path (first observed conversation on this process): check the
+  // idempotency key and canonical conversation in parallel, validate the
+  // recipient before creating any conversation (so a conflicting or invalid
+  // request never leaves a phantom conversation), then create/adopt the
+  // canonical conversation.
+  let conversationId = getCachedConversationId(pair.pairKey);
+  let replyTo = null;
+  let conversationCreated = false;
+
+  if (conversationId === undefined) {
+    const replyPromise = loadReplySnapshot(replyToId, senderId, receiverId).then(
+      (value) => ({ ok: true, value }),
+      (error) => ({ ok: false, error })
+    );
+    const [existing, knownConversation] = await Promise.all([
+      Message.findOne({ senderId, clientMessageId }).lean(),
+      Conversation.findOne({ pairKey: pair.pairKey }).lean(),
+    ]);
+
+    if (existing) {
+      if (!receiverMatches(existing, receiverId)) {
+        throw conflict("CLIENT_MESSAGE_ID_CONFLICT", "clientMessageId was already used for another recipient");
+      }
+      return res.status(200).json(toPublicMessage(existing));
     }
-    return res.status(200).json(toPublicMessage(existing));
+
+    if (!knownConversation) {
+      const recipientExists = await User.exists({ _id: receiverId });
+      if (!recipientExists) {
+        throw notFound("RECIPIENT_NOT_FOUND", "Recipient not found");
+      }
+    }
+
+    const replyOutcome = await replyPromise;
+    if (!replyOutcome.ok) throw replyOutcome.error;
+    replyTo = replyOutcome.value;
+
+    if (knownConversation) {
+      // An existing canonical conversation proves both participants existed:
+      // users cannot be deleted and conversations are only created after the
+      // recipient existence check.
+      conversationId = knownConversation._id;
+    } else {
+      const conversation = await getOrCreateConversation(senderId, receiverId, null);
+      conversationId = conversation._id;
+      conversationCreated = true;
+    }
+    rememberConversation(pair.pairKey, conversationId);
+  } else if (replyToId) {
+    replyTo = await loadReplySnapshot(replyToId, senderId, receiverId);
   }
 
-  const recipientExists = await User.exists({ _id: receiverId });
-  if (!recipientExists) {
-    throw notFound("RECIPIENT_NOT_FOUND", "Recipient not found");
-  }
-
-  const replyTo = await loadReplySnapshot(replyToId, senderId, receiverId);
-  const conversation = await getOrCreateConversation(senderId, receiverId);
   const deliveredAt = isUserOnline(receiverId) ? new Date() : null;
 
-  let saved;
+  // Build the exact document the schema would persist, but hand it straight to
+  // the driver: all validation already happened above, so the Mongoose
+  // Document/casting layer would only add per-message CPU under load.
+  const now = new Date();
+  let saved = {
+    _id: new mongoose.Types.ObjectId(),
+    conversationId:
+      conversationId instanceof mongoose.Types.ObjectId ? conversationId : new mongoose.Types.ObjectId(conversationId),
+    senderId: new mongoose.Types.ObjectId(senderId),
+    receiverId: new mongoose.Types.ObjectId(receiverId),
+    message,
+    clientMessageId,
+    readAt: null,
+    deliveredAt,
+    editedAt: null,
+    deletedForEveryoneAt: null,
+    deletedFor: [],
+    replyTo: replyTo
+      ? {
+          _id: new mongoose.Types.ObjectId(replyTo._id),
+          senderId: new mongoose.Types.ObjectId(replyTo.senderId),
+          message: replyTo.message,
+        }
+      : null,
+    createdAt: now,
+    updatedAt: now,
+    __v: 0,
+  };
   try {
-    // Persist first, then emit and return. A retry with the same clientMessageId
-    // either finds the existing row above or wins/loses the unique index race here.
-    saved = await Message.create({
-      conversationId: conversation._id,
-      senderId,
-      receiverId,
-      message,
-      clientMessageId,
-      replyTo,
-      deliveredAt,
-    });
+    // Persist first, then emit and return. Concurrent retries with the same
+    // clientMessageId race on the unique index; the winner inserts, losers
+    // return the stored original below.
+    await Message.collection.insertOne(saved);
   } catch (error) {
     if (error?.code === 11000) {
       const duplicate = await Message.findOne({ senderId, clientMessageId }).lean();
@@ -232,18 +318,26 @@ export const sendMessage = asyncHandler(async (req, res) => {
     throw error;
   }
 
-  await Conversation.updateOne(
-    { _id: conversation._id },
-    { $max: { lastMessageAt: saved.createdAt } }
+  // Same $max update Mongoose issued (with its automatic updatedAt), using the
+  // driver directly for the same reason as the insert above.
+  await Conversation.collection.updateOne(
+    { _id: saved.conversationId },
+    {
+      $max: { lastMessageAt: saved.createdAt },
+      $set: { updatedAt: new Date() },
+    }
   );
 
   const payload = toPublicMessage(saved);
   emitToUser(receiverId, "newMessage", payload);
   // Keep the sender's other tabs in sync; the originating tab deduplicates by id.
   emitToUser(senderId, "newMessage", payload);
-  // Now that the two users have a conversation, let each learn whether the
-  // other is currently online (no presence is disclosed before this point).
-  syncConversationPresence(senderId, receiverId);
+  // Only a newly created conversation needs the presence handshake: users who
+  // already knew each other exchanged presence when their sockets connected.
+  // Repeating these broadcasts on every message was pure socket overhead.
+  if (conversationCreated) {
+    syncConversationPresence(senderId, receiverId);
+  }
 
   res.status(201).json(payload);
 });

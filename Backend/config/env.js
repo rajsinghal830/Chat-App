@@ -81,6 +81,21 @@ export function loadConfig(env = process.env) {
     errors.push("MONGODB_SERVER_SELECTION_TIMEOUT_MS must be an integer between 100 and 60000");
   }
 
+  const mongoMaxPoolSize = Number.parseInt(env.MONGODB_MAX_POOL_SIZE || "100", 10);
+  if (!Number.isInteger(mongoMaxPoolSize) || mongoMaxPoolSize < 1 || mongoMaxPoolSize > 200) {
+    errors.push("MONGODB_MAX_POOL_SIZE must be an integer between 1 and 200");
+  }
+  const mongoMinPoolSize = Number.parseInt(env.MONGODB_MIN_POOL_SIZE || "0", 10);
+  if (!Number.isInteger(mongoMinPoolSize) || mongoMinPoolSize < 0 || mongoMinPoolSize > 100) {
+    errors.push("MONGODB_MIN_POOL_SIZE must be an integer between 0 and 100");
+  } else if (Number.isInteger(mongoMaxPoolSize) && mongoMinPoolSize > mongoMaxPoolSize) {
+    errors.push("MONGODB_MIN_POOL_SIZE must not exceed MONGODB_MAX_POOL_SIZE");
+  }
+  const mongoMaxConnecting = Number.parseInt(env.MONGODB_MAX_CONNECTING || "2", 10);
+  if (!Number.isInteger(mongoMaxConnecting) || mongoMaxConnecting < 1 || mongoMaxConnecting > 100) {
+    errors.push("MONGODB_MAX_CONNECTING must be an integer between 1 and 100");
+  }
+
   if (errors.length > 0) {
     throw new ConfigError(`Invalid server configuration: ${errors.join("; ")}`);
   }
@@ -107,6 +122,9 @@ export function loadConfig(env = process.env) {
     userPageSize: 20,
     userMaxPageSize: 50,
     mongodbServerSelectionTimeoutMs: mongoTimeoutMs,
+    mongodbMaxPoolSize: mongoMaxPoolSize,
+    mongodbMinPoolSize: mongoMinPoolSize,
+    mongodbMaxConnecting: mongoMaxConnecting,
   });
 }
 

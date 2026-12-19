@@ -134,6 +134,12 @@ export function createSocketServer(httpServer, options = {}) {
     return [...peers];
   }
 
+  function emitPresenceUpdateToPeers(peers, event, payload) {
+    for (const peerId of peers) {
+      io.to(userRoom(peerId)).emit(event, payload);
+    }
+  }
+
   async function emitToAuthorizedPeers(userId, event, payload) {
     let peers;
     try {
@@ -142,14 +148,13 @@ export function createSocketServer(httpServer, options = {}) {
       logger.warn("presence_lookup_failed", { error: summarizeError(error) });
       return;
     }
-    for (const peerId of peers) {
-      io.to(userRoom(peerId)).emit(event, payload);
-    }
+    emitPresenceUpdateToPeers(peers, event, payload);
   }
 
   async function initializePresence(socket, userId, wasOnline) {
+    let peers = null;
     try {
-      const peers = await getAuthorizedPeerIds(userId);
+      peers = await getAuthorizedPeerIds(userId);
       const onlinePeers = peers.filter((peerId) => onlineSockets.has(peerId));
       socket.emit("onlineUsers", onlinePeers);
       const presence = await loadPeerPresence(peers);
@@ -169,7 +174,12 @@ export function createSocketServer(httpServer, options = {}) {
       logger.warn("presence_lookup_failed", { error: summarizeError(error) });
     }
     if (!wasOnline) {
-      await emitToAuthorizedPeers(userId, "presenceUpdate", { userId, online: true, lastSeenAt: null });
+      if (peers) {
+        // Reuse the peer list already loaded above instead of querying again.
+        emitPresenceUpdateToPeers(peers, "presenceUpdate", { userId, online: true, lastSeenAt: null });
+      } else {
+        await emitToAuthorizedPeers(userId, "presenceUpdate", { userId, online: true, lastSeenAt: null });
+      }
     }
   }
 

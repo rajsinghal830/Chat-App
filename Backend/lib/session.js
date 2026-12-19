@@ -1,9 +1,26 @@
+import { createSecretKey } from "node:crypto";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import Session from "../models/session.model.js";
 import User, { toPublicUser } from "../models/user.model.js";
 import { serviceUnavailable } from "./errors.js";
 
 const JWT_ALGORITHM = "HS256";
+
+// jsonwebtoken attempts createPrivateKey/createPublicKey (which throw) and
+// rebuilds a KeyObject on every sign/verify call when given a string secret.
+// Reuse one HMAC KeyObject per validated config instead. This is the same
+// secret and algorithm, just without the repeated key parsing.
+const jwtKeys = new WeakMap();
+
+function getJwtSecretKey(config) {
+  let key = jwtKeys.get(config);
+  if (!key) {
+    key = createSecretKey(Buffer.from(config.jwtSecret, "utf8"));
+    jwtKeys.set(config, key);
+  }
+  return key;
+}
 
 export async function createSession(user, config, req) {
   const expiresAt = new Date(Date.now() + config.sessionTtlMs);
@@ -14,7 +31,7 @@ export async function createSession(user, config, req) {
     userAgent,
   });
 
-  const token = jwt.sign({ sub: String(user._id), sid: String(session._id) }, config.jwtSecret, {
+  const token = jwt.sign({ sub: String(user._id), sid: String(session._id) }, getJwtSecretKey(config), {
     algorithm: JWT_ALGORITHM,
     expiresIn: Math.floor(config.sessionTtlMs / 1000),
   });
@@ -33,7 +50,7 @@ export async function verifySessionToken(token, config) {
 
   let payload;
   try {
-    payload = jwt.verify(token, config.jwtSecret, { algorithms: [JWT_ALGORITHM] });
+    payload = jwt.verify(token, getJwtSecretKey(config), { algorithms: [JWT_ALGORITHM] });
   } catch (error) {
     if (
       error?.name === "TokenExpiredError" ||
@@ -54,32 +71,56 @@ export async function verifySessionToken(token, config) {
     return null;
   }
 
-  let session;
+  // Resolve the server-side session and its user in ONE database round trip.
+  // The lookup still runs on every request, so logout/revocation/expiry take
+  // effect immediately; no session or user data is cached in process memory.
+  let row;
   try {
-    session = await Session.findOne({
-      _id: payload.sid,
-      user: payload.sub,
-      revokedAt: null,
-      expiresAt: { $gt: new Date() },
-    }).lean();
+    const sub = new mongoose.Types.ObjectId(payload.sub);
+    // Native driver aggregation: skips Mongoose's per-call casting and
+    // Document wrapping for a one-document lookup (materially less CPU under
+    // load). Field names and semantics are identical to the schema query.
+    const rows = await Session.collection.aggregate([
+      {
+        $match: {
+          _id: payload.sid,
+          user: sub,
+          revokedAt: null,
+          expiresAt: { $gt: new Date() },
+        },
+      },
+      { $limit: 1 },
+      {
+        $lookup: {
+          from: User.collection.name,
+          localField: "user",
+          foreignField: "_id",
+          as: "userDoc",
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          expiresAt: 1,
+          user: {
+            _id: { $arrayElemAt: ["$userDoc._id", 0] },
+            fullname: { $arrayElemAt: ["$userDoc.fullname", 0] },
+            email: { $arrayElemAt: ["$userDoc.email", 0] },
+          },
+        },
+      },
+    ]).toArray();
+    row = rows[0];
   } catch {
     throw serviceUnavailable();
   }
 
-  if (!session) return null;
-
-  let user;
-  try {
-    user = await User.findById(payload.sub).lean();
-  } catch {
-    throw serviceUnavailable();
-  }
-  if (!user) return null;
+  if (!row || !row.user || !row.user._id) return null;
 
   return {
-    user: toPublicUser(user),
-    sessionId: String(session._id),
-    expiresAt: session.expiresAt,
+    user: toPublicUser(row.user),
+    sessionId: payload.sid,
+    expiresAt: row.expiresAt,
   };
 }
 
