@@ -21,8 +21,13 @@ export const SocketProvider = ({ children }) => {
 
     // Same-origin connection: identity comes from the HttpOnly session cookie
     // verified by the server. Never pass a userId in the handshake.
+    // Try WebSocket first so tab closes terminate promptly (avoiding ghost
+    // HTTP long-polling sockets that stay marked online until pingTimeout),
+    // while keeping polling as a fallback if WebSocket upgrades are blocked.
     const nextSocket = io({
       withCredentials: true,
+      transports: ["websocket", "polling"],
+      closeOnBeforeunload: true,
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 500,
