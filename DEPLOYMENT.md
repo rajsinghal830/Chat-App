@@ -42,7 +42,7 @@ NODE_ENV=staging
 PORT=5002
 MONGO_ROOT_USER=chatapp
 MONGO_ROOT_PASSWORD=<strong db password>
-MONGODB_URI=mongodb://chatapp:<same password>@mongo:27017/chatapp?authSource=admin
+MONGODB_URI=YOUR_STAGING_MONGODB_CONNECTION_URI
 JWT_TOKEN=<>= 32 random characters>
 CLIENT_ORIGIN=http://localhost:8080
 SESSION_TTL_DAYS=7
@@ -58,7 +58,7 @@ Inject these from a secret manager at runtime (do not bake into images):
 ```dotenv
 NODE_ENV=production
 PORT=5002
-MONGODB_URI=mongodb+srv://<app-user>:<password>@<cluster>/chatapp?retryWrites=true&w=majority
+MONGODB_URI=YOUR_MONGODB_ATLAS_CONNECTION_URI
 MONGODB_SERVER_SELECTION_TIMEOUT_MS=5000
 JWT_TOKEN=<>= 32 random characters>
 SESSION_TTL_DAYS=7
@@ -168,7 +168,7 @@ Take a fresh backup before any migration or deployment that can change data.
 
 ```bash
 # Backup (self-hosted mongodump; for Atlas use mongodump with the SRV URI or provider snapshots)
-mongodump --uri="mongodb+srv://<user>:<password>@<cluster>/chatapp" \
+mongodump --uri="YOUR_MONGODB_ATLAS_CONNECTION_URI" \
   --archive=chatapp-$(date +%F).archive --gzip
 
 # Restore into a SCRATCH database first to verify (never overwrite production without confirmation)
@@ -176,7 +176,7 @@ mongorestore --uri="mongodb://127.0.0.1:27017/chatapp_restore_check" \
   --archive=chatapp-YYYY-MM-DD.archive --gzip --drop
 
 # Destructive production restore (verify target first)
-mongorestore --uri="mongodb+srv://<user>:<password>@<cluster>/chatapp" \
+mongorestore --uri="YOUR_MONGODB_ATLAS_CONNECTION_URI" \
   --archive=chatapp-YYYY-MM-DD.archive --gzip --drop
 ```
 
