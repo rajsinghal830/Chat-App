@@ -2,9 +2,11 @@
 
 A full-stack 1:1 chat application with reliable message delivery, server-side sessions, private conversation history, and modern realtime chat features.
 
+**Live Portfolio Demo:** https://chatapp-jcik.onrender.com *(deployed on Render free tier with an isolated `chatapp_demo` MongoDB Atlas database; initial wake-up may take ~30–60 s after inactivity and drops active WebSockets when spinning down)*
+
 - **Frontend (`Frontend/`)**: React 19, Vite, Tailwind CSS 4 + DaisyUI 5, Zustand, Socket.IO client. Dark-first UI with a persisted light/dark toggle and responsive mobile/tablet/desktop layouts.
 - **Backend (`Backend/`)**: Node.js, Express 5, Mongoose, MongoDB, Socket.IO.
-- **Deployment assets**: Dockerfiles, Nginx reverse proxy with WebSocket upgrade, isolated Compose stacks (dev/staging), placeholder-only env templates, TLS example, backup/restore/rollback docs.
+- **Deployment assets**: Dockerfiles, Nginx reverse proxy with WebSocket upgrade, isolated Compose stacks (dev/staging), placeholder-only env templates, TLS example, Render single-service blueprint, backup/restore/rollback docs.
 
 ## Documentation
 
@@ -165,7 +167,7 @@ curl -i http://localhost:8080/readyz
 - **Health/shutdown/logging**: `/healthz` liveness, `/readyz` readiness (503 when MongoDB unavailable), startup validates config and awaits MongoDB before listening, `SIGINT`/`SIGTERM` graceful shutdown (10 s force timeout), JSON logs with request IDs and redacted sensitive fields.
 - **Backup/restore/rollback**: see [`DEPLOYMENT.md`](DEPLOYMENT.md). Take a `mongodump` backup before migrations/deployments, test restores in a scratch database, keep previous artifacts tagged, restore the backup for incompatible schema rollback.
 - **Isolated load test**: `cd Backend && npm run load:test` against an isolated loopback `test/e2e-server.js` (see `DEPLOYMENT.md`). Refuses non-loopback targets unless explicitly overridden; never run against shared/production systems.
-- **Docker/TLS/real-MongoDB**: the Docker images and isolated Compose stacks were built and smoke-tested locally on 2026-12-19 (Nginx routing/WebSocket/health, auth + messaging, restart, secret scan, isolated dev Mongo), and Render single-service mode was validated locally against the real frontend build. No cloud deploy, real production MongoDB/Atlas connection, or HTTPS/TLS termination was exercised. Complete the staging smoke tests in `DEPLOYMENT.md` and `PRODUCTION_READINESS.md` before production.
+- **Docker/TLS/real-MongoDB**: Docker images and isolated Compose stacks were built and smoke-tested locally (Nginx routing/WebSocket/health, auth + messaging, restart, secret scan, isolated dev Mongo), and the single-service Render deployment is live at `https://chatapp-jcik.onrender.com` against an isolated `chatapp_demo` MongoDB Atlas database (HTTPS/TLS verified). For full production workloads, use an always-on paid instance, managed backups, and monitoring.
 
 ### Scaling limits
 
@@ -185,24 +187,25 @@ cd Frontend && npm run test:e2e
 # E2E_BROWSER_CHANNEL=msedge npm run test:e2e
 ```
 
-Current local results (see `PRODUCTION_READINESS.md` for details and caveats):
+Current verified results (see `PRODUCTION_READINESS.md` for details and caveats):
 
-- Backend: **56 tests, 56 pass** after a clean `npm ci` — includes auth/session/CSRF/origin/rate limits, message idempotency/pagination/authorization, delivery/read receipts, presence, Socket.IO, database failure, configuration, and single-service SPA serving/startup.
-- Frontend unit: **9 files, 41 tests pass** — store feature actions, message-search and typing hooks, date/user utilities, plus existing suites. Lint clean; production build passes.
-- Playwright E2E: **3/3 pass** — `e2e/chat.spec.js` baseline three-user flow, and `e2e/features.spec.js` (desktop typing/receipts/replies/edit/delete/search/theme/profile/authorization; mobile layout/back navigation/reconnect/outsider authorization). The E2E backend is `Backend/test/e2e-server.js` (`NODE_ENV=test`, ephemeral in-memory MongoDB, throwaway JWT) with Vite dev server on `127.0.0.1`.
+- Backend: **57 tests, 57 pass** — includes auth/session/CSRF/origin/rate limits, message idempotency/pagination/authorization, delivery/read receipts, presence, Socket.IO (including WebSocket→HTTP polling fallback via `tryAllTransports`), database failure, configuration, and single-service SPA serving/startup.
+- Frontend unit: **10 files, 42 tests pass** — store feature actions, Socket.IO transport configuration, message-search and typing hooks, date/user utilities, plus existing suites. Lint clean; production build passes.
+- Playwright E2E: **3/3 pass** (verified across 3 consecutive fresh-DB local runs and GitHub Actions CI on `main`) — `e2e/chat.spec.js` baseline three-user flow, and `e2e/features.spec.js` (desktop typing/receipts/replies/edit/delete/search/theme/profile/authorization; mobile layout/back navigation/reconnect/outsider authorization). The E2E backend is `Backend/test/e2e-server.js` (`NODE_ENV=test`, ephemeral in-memory MongoDB, throwaway JWT) with Vite dev server on `127.0.0.1`.
 - Performance: optimized sustained 50-user messaging **175.0 msg/s, P95 310.96 ms**, 3 DB operations/message (baseline 61.7 msg/s, P95 923.73 ms, 7 operations). Sequential P95 ≤31 ms through 50 users; 500-request burst P95 improved 8.32 s → 2.88 s but is still single-process queueing-bound. Full method and limitations: [`PERFORMANCE_REPORT.md`](PERFORMANCE_REPORT.md).
-- Docker/Render-style checks: images build; staging stack healthy through Nginx with WebSocket + auth/messaging; restart and image secret scan pass; dev Mongo healthy on 27018; Express single-service production mode and a real-browser SPA/chat smoke run pass locally. No cloud deployment was performed.
+- Live portfolio deployment (Render free tier + isolated `chatapp_demo` Atlas DB): `https://chatapp-jcik.onrender.com` — HTTPS, `/healthz` (`200`), `/readyz` (`200`), `HttpOnly`/`Secure`/`SameSite=Strict` cookies, refresh session restore, `wss://` messaging, typing indicators, read receipts, multi-tab online/offline presence, reconnect recovery, mobile layout/back nav, and logout invalidation (`401`) verified with disposable demo accounts. Free-tier instances spin down after inactivity (cold start ~30–60 s; active WebSockets disconnect on spin-down).
 
-CI (`.github/workflows/ci.yml`) runs on pushes and pull requests with clean `npm ci` installs: backend tests, frontend lint/unit tests/build, and a Playwright E2E job (installs Chromium with deps, runs `npm run test:e2e` with `CI=true`, uploads `Frontend/test-results` on failure). No secrets are required. **The CI workflow has not been executed on GitHub in this work.**
+CI (`.github/workflows/ci.yml`) runs on pushes and pull requests with clean `npm ci` installs: backend tests, frontend lint/unit tests/build, and a Playwright E2E job (installs Chromium with deps, runs `npm run test:e2e` with `CI=true`, uploads `Frontend/test-results` on failure). No secrets are required. All 3 jobs pass on `main`.
 
-## Operator security actions required after credential exposure
+## Security and credential hygiene
 
-The original checkout contained a local `Backend/.env`. It was git-ignored and never read, copied, or used during this work. Treat any credentials that were ever committed, shared, or exposed as compromised. **No credentials have been rotated here.**
+A historical `Backend/.env` file committed in the original repository baseline was removed from `main` (via PR #1) and ignored repository-wide. The exposed MongoDB Atlas user (`rajsinghal830@admin`) was revoked and replaced with a least-privilege application user, `JWT_TOKEN` was rotated to a 64-character random secret (invalidating old tokens), GitHub secret scanning Alert #1 was resolved as **Revoked**, and Alert #2 (a placeholder template) was resolved as **False positive**. Atlas Network Access is restricted to Render's Oregon outbound IP ranges and authorized local IPs (no `0.0.0.0/0`).
 
-1. **MongoDB credentials**: revoke the exposed database user's password (or delete the user) in the MongoDB provider, create a new least-privilege user restricted to the application database, update the deployment secret store, and allow network access only from the backend's egress addresses. Never reuse the old credentials.
-2. **JWT signing secret**: generate a new random `JWT_TOKEN` (≥ 32 bytes, e.g. `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), replace it in the deployment secret store, and restart the backend. All previously issued JWTs become invalid.
-3. **Invalidate sessions**: sessions are stored server-side and verified against the `sessions` collection. To force every existing session out immediately, revoke/delete the `sessions` collection for the deployment (or change `JWT_TOKEN` and clear sessions), or rotate the cookie name if a hard cutover is needed; old cookies/JWTs then fail verification.
-4. **Review access logs**: inspect MongoDB access/audit logs, reverse-proxy/API logs, and provider audit trails around the exposure window for unexpected connections or writes.
-5. **Assess Git history cleanup**: if real `.env` values were ever committed to the repository history, treat them as permanently exposed. Plan history rewriting separately with the team (e.g. `git filter-repo` or BFG on a coordinated clone), force-with-lease only after coordinating all clones, and still rotate the credentials. History has **not** been rewritten, and nothing has been pushed or deployed from this checkout.
+If reusing or self-hosting this project:
+1. Always create a dedicated least-privilege MongoDB user restricted to your target database.
+2. Generate a fresh `JWT_TOKEN` (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`).
+3. Never commit `.env` files — start from `Backend/.env.example`, `deploy/env/staging.env.example`, or `deploy/env/production.env.example`.
+4. To force all active sessions out immediately, rotate `JWT_TOKEN` and/or clear the `sessions` collection.
+5. Note that the old baseline commit `91fe8be` remains in Git history (not rewritten); its credentials are revoked.
 
-**Production readiness is not declared.** Remaining gates: credential rotation, staging deployment and smoke tests against real HTTPS/proxy/MongoDB/Docker, a reviewed migration dry-run/backup/apply on a copy, CI execution on GitHub, and monitoring/backup verification. See [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md).
+For full architecture, security controls, and free-tier limitations, see [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md), and [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md).
