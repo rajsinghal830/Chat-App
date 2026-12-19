@@ -1,15 +1,15 @@
 # Deployment Guide
 
-This guide covers building, running, proxying, verifying, backing up, migrating, and rolling back ChatApp. The repository includes Docker/Nginx assets, but **the Docker build, Compose stack, real MongoDB, and HTTPS/TLS termination have not been executed/verified in this work** (the local Docker daemon was not used). Treat them as reviewed configuration that still needs a staging run.
+This guide covers building, running, proxying, verifying, backing up, migrating, and rolling back ChatApp. The Docker images and isolated Compose stacks were built and smoke-tested locally (2026-12-19) on an isolated loopback stack with disposable MongoDB; **no cloud deployment, real production MongoDB/Atlas connection, TLS termination, or paid resource was used**. A single-service Render deployment is supported and was validated locally against the real frontend build. Treat managed-database, TLS, and cloud capacity behavior as still requiring a staging run.
 
 ## Components
 
 | Component | Source | Runtime |
 | --- | --- | --- |
-| Frontend SPA | `Frontend/` | Vite build → static files served by Nginx (`Frontend/Dockerfile`, `Frontend/nginx/default.conf`) |
+| Frontend SPA | `Frontend/` | Vite build → static files served by Nginx (`Frontend/Dockerfile`, `Frontend/nginx/default.conf`) or by Express in single-service mode (`SERVE_FRONTEND=true`) |
 | Backend API + Socket.IO | `Backend/` | Node.js ≥ 20.19 (image uses `node:22-alpine`), `node index.js` with production dependencies only, non-root `node` user, `tini` PID 1 |
-| Database | MongoDB 7 (Compose staging) or managed MongoDB with TLS (production) | Private network only in staging |
-| Edge | Nginx (in frontend image) or external TLS reverse proxy | Publishes only HTTP/HTTPS; proxies `/api` and `/socket.io` same-origin |
+| Database | MongoDB 7 (Compose staging) or managed MongoDB with TLS (production/Render) | Private network only in staging |
+| Edge | Nginx (Docker Compose) or Render's HTTPS edge / external TLS reverse proxy | Publishes only HTTP/HTTPS; proxies `/api` and `/socket.io` same-origin |
 
 ## Environment templates
 
@@ -64,7 +64,18 @@ JWT_TOKEN=<>= 32 random characters>
 SESSION_TTL_DAYS=7
 CLIENT_ORIGIN=https://chat.example.com
 TRUST_PROXY=true
+
+# Single-service option (Render): Express serves Frontend/dist, /api and /socket.io
+# SERVE_FRONTEND=true
+# FRONTEND_DIST_PATH=../Frontend/dist
+
+# Optional driver pool tuning (defaults shown; benchmarks kept the defaults)
+# MONGODB_MAX_POOL_SIZE=100
+# MONGODB_MIN_POOL_SIZE=0
+# MONGODB_MAX_CONNECTING=2
 ```
+
+When `SERVE_FRONTEND=true`, `CLIENT_ORIGIN` may be omitted on Render: the backend falls back to Render's `RENDER_EXTERNAL_URL` (`https://<service>.onrender.com`) as the exact allowed origin. Set `CLIENT_ORIGIN` explicitly (comma-separated if needed) when using a custom domain or another platform.
 
 Production requirements:
 
@@ -116,6 +127,31 @@ curl -i http://localhost:8080/readyz
 ```
 
 Tear down without deleting data: `docker compose --env-file deploy/env/staging.env down`. To delete staging data as well: add `-v` (destructive).
+
+Local verification performed (2026-12-19, isolated loopback only): both images built; staging Mongo/backend/frontend reached healthy; `/`, `/api`, `/socket.io` WebSocket upgrade, `/healthz`, `/readyz`, and `/nginx-health` worked through Nginx; two users signed up, exchanged a live message, and read history through Nginx; CSRF/origin/unauthorized checks returned the expected 403/401; `docker compose restart backend` kept the stack healthy; the dev Mongo stack was healthy on `127.0.0.1:27018`; image history/config contained none of the locally generated staging secrets. The host's port 8080 was occupied by an unrelated service, so the local run published Nginx on `127.0.0.1:18080` with a temporary override; the repository compose file remains `8080:80`.
+
+## Render single-service deployment
+
+`render.yaml` describes one Render web service that serves the built SPA, REST API, and Socket.IO from the same origin, plus an external managed MongoDB (for example MongoDB Atlas). No resource is created by the repository; applying the blueprint is an explicit operator action.
+
+- **Build:** `npm ci --omit=dev --prefix Backend && npm ci --include=dev --prefix Frontend && npm run build --prefix Frontend`
+- **Start:** `npm start --prefix Backend` (runs `node Backend/index.js` from the repo root)
+- **Health check:** `/readyz` (returns 503 until MongoDB is reachable)
+- **Required runtime settings:** `NODE_ENV=production`, `SERVE_FRONTEND=true`, `TRUST_PROXY=true`, `MONGODB_URI` (managed TLS URI, set in the Render dashboard, never committed), and a random `JWT_TOKEN` (the blueprint generates one).
+- **Origin:** `RENDER_EXTERNAL_URL` is used as the `CLIENT_ORIGIN` fallback. Set `CLIENT_ORIGIN=https://<custom-domain>` explicitly when using a custom domain; comma-separated origins are supported.
+- **Port:** Render supplies `PORT`; the backend reads it dynamically and listens on all interfaces.
+- **Frontend path:** by default the backend serves `Frontend/dist` relative to the repository; override with `FRONTEND_DIST_PATH` if the build is elsewhere. If `SERVE_FRONTEND=true` but `index.html` is missing, startup fails with a redacted `ConfigError` instead of serving API-only traffic.
+- **Routing/security:** static assets are cached immutably, `index.html` is `no-cache`, SPA deep links fall back to `index.html`, and `/api/*`, `/socket.io`, `/healthz`, and `/readyz` are excluded from the SPA fallback (unknown API paths return JSON 404s). Production cookies are `HttpOnly`, `SameSite=Strict`, and `Secure`; Helmet CSP applies to the SPA and was verified in a real browser with no violations.
+- **Scaling:** keep **one** instance. Presence, Socket.IO connection throttling, and the session reaper are in-memory. The blueprint's `free` plan is evaluation-only (spin-down drops WebSockets); use an always-on paid instance for production.
+
+Local single-service validation (2026-12-19, disposable in-memory MongoDB, no cloud resource): production-mode startup with the real Vite build passed 17/17 checks (secure cookie attributes, Render origin fallback, static assets, SPA fallback, JSON API 404s, CSRF/origin rejection, same-origin WebSocket, live send/delivery), and a two-user browser smoke run passed 8/8 (signup, reload/session restore, live message, read receipt, no CSP/console/page errors). Render itself was **not** deployed.
+
+### Render rollout and rollback
+
+1. Create the Blueprint from `render.yaml`, set `MONGODB_URI` (and `CLIENT_ORIGIN` for a custom domain), and let Render build/start the service.
+2. Confirm `/readyz` is 200 and the service log has `server_started` with `"serveFrontend":true` and no secrets.
+3. Run the staging smoke checklist below against the Render URL (HTTPS, real browser, two disposable accounts).
+4. To roll back, redeploy the previous Render deploy/commit from the dashboard (or revert the commit and let auto-deploy rebuild). Keep the previous image/deploy available; a schema-incompatible rollback still requires the database backup described below. Render environment variables are retained per service; do not restore old leaked secrets.
 
 ## Health checks, graceful shutdown, logging
 
@@ -172,10 +208,10 @@ The script canonicalizes/merges legacy pair conversations, links message referen
 ## Graceful rollout (production checklist)
 
 1. **Prerequisites**: domain + TLS certificate, managed MongoDB with least-privilege user and backups, secret manager values, `CLIENT_ORIGIN` set to the exact HTTPS origin, `TRUST_PROXY=true` only behind the trusted proxy.
-2. **Build artifacts**: build/tag backend and frontend images from the reviewed commit; run the automated test suites first (see `PRODUCTION_READINESS.md`).
+2. **Build artifacts**: build/tag backend and frontend images from the reviewed commit, or build the Render single service; run the automated test suites first (see `PRODUCTION_READINESS.md` and `PERFORMANCE_REPORT.md`).
 3. **Database**: confirm connectivity from the backend network, take a backup, and run the migration dry-run (then backup → `--apply` if upgrading legacy data). Do not run migrations automatically at container start.
-4. **Deploy** backend with `NODE_ENV=production` and secrets injected; confirm `/healthz` and `/readyz` return 200.
-5. **Deploy** frontend + Nginx/TLS proxy; confirm HTTPS redirect, valid certificate, static SPA loads, `/api` and `/socket.io` upgrade work.
+4. **Deploy** the backend with `NODE_ENV=production` and secrets injected; confirm `/healthz` and `/readyz` return 200. For Render single-service mode, `SERVE_FRONTEND=true` serves the SPA from the same process.
+5. **Deploy** the frontend + Nginx/TLS proxy (Docker Compose) or confirm Render serves the SPA same-origin; verify HTTPS redirect, valid certificate, static SPA loads, and `/api` and `/socket.io` upgrade work.
 6. **Smoke tests** (below) using disposable accounts on a staging environment first.
 7. **Observe**: watch readiness, error rate, logs (no credentials/message text), WebSocket connection stability, and rate-limit 429s.
 8. **Record** deployed version/tag, backup location, and rollback owner.
@@ -210,12 +246,14 @@ $env:LOAD_TEST_URL="http://127.0.0.1:5099"
 npm run load:test        # tunables: LOAD_TEST_USERS, LOAD_TEST_MESSAGES
 ```
 
-Actual local run result (2026-12-19, 8 users, 10 messages/sender): 80/80 sends succeeded, 0 failures, 160 socket `newMessage` events (sender echo + receiver), 2.48 s elapsed, ~32.2 msg/s, latency min 1969.9 ms / p50 2337.2 ms / p95 2455.8 ms / max 2468.3 ms. This is a small in-memory functional load check, not a capacity benchmark of production infrastructure.
+Actual local run result (2026-12-19, 8 users, 10 messages/sender, before the Phase 2 optimizations): 80/80 sends succeeded, 0 failures, 160 socket `newMessage` events (sender echo + receiver), 2.48 s elapsed, ~32.2 msg/s, latency min 1969.9 ms / p50 2337.2 ms / p95 2455.8 ms / max 2468.3 ms. This is a small in-memory functional load check, not a capacity benchmark of production infrastructure.
+
+For the reproducible before/after capacity investigation (5/10/25/50 users; sequential/sustained/burst; delivery correctness, DB operations, pool, event loop, CPU/RSS, and limitations), see [`PERFORMANCE_REPORT.md`](PERFORMANCE_REPORT.md) and `Backend/scripts/perf-benchmark.js` (`npm run perf:benchmark`). The optimized sustained 50-user run measured **175.0 msg/s** with **P95 310.96 ms** and 3 database operations per message on the local benchmark host.
 
 ## Rollback
 
-1. Keep the previous backend/frontend artifacts tagged and available before each deployment.
-2. **Code-only issue**: roll back the application artifact/image to the previous version first; static frontend rollback is independent of backend unless the API contract changed.
+1. Keep the previous backend/frontend artifacts tagged and available before each deployment; on Render, keep the previous deploy/commit available in the dashboard.
+2. **Code-only issue**: roll back the application artifact/image to the previous version first; static frontend rollback is independent of backend unless the API contract changed. Render: redeploy the previous deploy or revert the commit.
 3. **Schema/data issue**: stop writes or roll back the previous app version only if it is compatible with current data. For the conversation migration, the old version expects legacy arrays, so restore the pre-migration `mongodump` backup (or reverse-migrate only if explicitly tested) before starting the old app.
 4. **Secret rotation rollback**: rotating `JWT_TOKEN` invalidates all sessions by design; users must log in again. Do not restore an old leaked secret.
 5. Re-check `/healthz`, `/readyz`, login, send/receive, delivery/read receipts, and unread counts after rollback; review logs for the failure cause.

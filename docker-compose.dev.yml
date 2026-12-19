@@ -17,7 +17,9 @@ services:
     networks:
       - chatapp_dev_net
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok | grep 1"]
+      # mongosh exits non-zero when the ping command fails; piping text inside
+      # --eval is JavaScript, not a shell pipeline, so do not add `| grep`.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
       timeout: 10s
       retries: 10
