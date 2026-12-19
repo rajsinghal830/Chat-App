@@ -10,6 +10,7 @@ import { csrfProtection, originGuard } from "./middleware/security.js";
 import { apiRateLimiter } from "./middleware/rateLimit.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { normalizeOrigin } from "./lib/validate.js";
+import { mountFrontend } from "./lib/frontend.js";
 import { serviceUnavailable, asyncHandler } from "./lib/errors.js";
 import createUserRouter from "./routes/user.route.js";
 import createMessageRouter from "./routes/message.route.js";
@@ -74,6 +75,12 @@ export function createApp({ config = getConfig(), logger = defaultLogger } = {})
 
   app.use("/api/user", createUserRouter(config));
   app.use("/api/message", createMessageRouter(config));
+
+  // Single-service deployments (e.g. Render) serve the production SPA build
+  // from Express; Docker Compose keeps serving it through Nginx instead.
+  if (config.serveFrontend) {
+    mountFrontend(app, config);
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler(logger));

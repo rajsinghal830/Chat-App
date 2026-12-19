@@ -32,7 +32,39 @@ test("loadConfig applies safe development defaults and normalizes origins", () =
   assert.equal(config.cookieName, "chatapp_session");
   assert.equal(config.csrfHeaderName, "x-csrf-token");
   assert.equal(config.rateLimitEnabled, true);
+  assert.equal(config.serveFrontend, false);
+  assert.equal(config.frontendDistPath, null);
   assert.equal(Object.isFrozen(config), true);
+
+  const render = loadConfig({
+    ...BASE_ENV,
+    NODE_ENV: "production",
+    CLIENT_ORIGIN: undefined,
+    RENDER_EXTERNAL_URL: "https://chatapp-demo.onrender.com/",
+  });
+  assert.deepEqual(render.origins, ["https://chatapp-demo.onrender.com"]);
+
+  const explicitOrigin = loadConfig({
+    ...BASE_ENV,
+    NODE_ENV: "production",
+    CLIENT_ORIGIN: "https://chat.example.com",
+    RENDER_EXTERNAL_URL: "https://chatapp-demo.onrender.com",
+  });
+  assert.deepEqual(explicitOrigin.origins, ["https://chat.example.com"]);
+
+  const singleService = loadConfig({
+    ...BASE_ENV,
+    SERVE_FRONTEND: "true",
+    FRONTEND_DIST_PATH: " /tmp/frontend-dist ",
+    MONGODB_MAX_POOL_SIZE: "150",
+    MONGODB_MIN_POOL_SIZE: "5",
+    MONGODB_MAX_CONNECTING: "4",
+  });
+  assert.equal(singleService.serveFrontend, true);
+  assert.equal(singleService.frontendDistPath, "/tmp/frontend-dist");
+  assert.equal(singleService.mongodbMaxPoolSize, 150);
+  assert.equal(singleService.mongodbMinPoolSize, 5);
+  assert.equal(singleService.mongodbMaxConnecting, 4);
 
   const multiple = loadConfig({
     ...BASE_ENV,
@@ -70,6 +102,7 @@ test("loadConfig rejects missing, placeholder, and malformed settings without ec
     [{ ...BASE_ENV, MONGODB_MAX_CONNECTING: "0" }, "MONGODB_MAX_CONNECTING"],
     [{ ...BASE_ENV, MONGODB_MAX_CONNECTING: "101" }, "MONGODB_MAX_CONNECTING"],
     [{ ...BASE_ENV, NODE_ENV: "production", CLIENT_ORIGIN: "" }, "CLIENT_ORIGIN"],
+    [{ ...BASE_ENV, NODE_ENV: "production", CLIENT_ORIGIN: undefined, RENDER_EXTERNAL_URL: "not a url" }, "CLIENT_ORIGIN"],
   ];
 
   for (const [env, expectedSetting] of invalidCases) {

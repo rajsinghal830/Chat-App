@@ -55,7 +55,11 @@ export function loadConfig(env = process.env) {
   }
 
   const defaultOrigin = isProduction ? "" : "http://localhost:3001";
-  const rawOrigins = String(env.CLIENT_ORIGIN ?? defaultOrigin)
+  // Render injects RENDER_EXTERNAL_URL (https://<service>.onrender.com) for the
+  // running service; use it only as a fallback when CLIENT_ORIGIN is unset so
+  // single-service deployments still validate an exact trusted origin.
+  const platformOrigin = isProduction ? String(env.RENDER_EXTERNAL_URL || "").trim() : "";
+  const rawOrigins = String(env.CLIENT_ORIGIN ?? (platformOrigin || defaultOrigin))
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
@@ -100,6 +104,9 @@ export function loadConfig(env = process.env) {
     throw new ConfigError(`Invalid server configuration: ${errors.join("; ")}`);
   }
 
+  const serveFrontend = parseBoolean(env.SERVE_FRONTEND, false);
+  const frontendDistPath = String(env.FRONTEND_DIST_PATH || "").trim() || null;
+
   return Object.freeze({
     nodeEnv,
     isProduction,
@@ -125,6 +132,8 @@ export function loadConfig(env = process.env) {
     mongodbMaxPoolSize: mongoMaxPoolSize,
     mongodbMinPoolSize: mongoMinPoolSize,
     mongodbMaxConnecting: mongoMaxConnecting,
+    serveFrontend,
+    frontendDistPath,
   });
 }
 

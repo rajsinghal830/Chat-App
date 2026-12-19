@@ -39,7 +39,14 @@ async function start() {
     process.exit(1);
   }
 
-  const app = createApp({ config, logger });
+  let app;
+  try {
+    app = createApp({ config, logger });
+  } catch (error) {
+    logger.error("startup_failed", { stage: "frontend", error: safeStartupError(error) });
+    await disconnectDatabase().catch(() => {});
+    process.exit(1);
+  }
   const httpServer = http.createServer(app);
   const io = createSocketServer(httpServer, { config, logger });
 
@@ -63,6 +70,7 @@ async function start() {
     env: config.nodeEnv,
     port: config.port,
     presenceMode: "single-instance",
+    serveFrontend: config.serveFrontend,
   });
 
   let shuttingDown = false;
