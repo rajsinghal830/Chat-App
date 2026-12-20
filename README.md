@@ -6,7 +6,7 @@ A full-stack real-time messaging platform built with React, Node.js, MongoDB, an
 
 <p>
   <a href="https://chatapp-jcik.onrender.com"><strong>Live Demo</strong></a> ·
-  <a href="#project-demo"><strong>Watch Demo</strong></a> ·
+  <a href="https://github.com/user-attachments/assets/585fc9ce-0be1-4f07-b4ad-0b9e7fe8e20d"><strong>Watch Demo</strong></a> ·
   <a href="#documentation"><strong>Documentation</strong></a> ·
   <a href="https://github.com/rajsinghal830/Chat-App/issues"><strong>Report an Issue</strong></a>
 </p>
@@ -35,17 +35,25 @@ A full-stack real-time messaging platform built with React, Node.js, MongoDB, an
 
 <div align="center">
 
-<img src="docs/assets/demo/chatapp-preview.gif" alt="Animated preview showing live side-by-side real-time messaging between two authenticated users with typing indicators and read receipts" width="92%" />
+<a href="https://github.com/user-attachments/assets/585fc9ce-0be1-4f07-b4ad-0b9e7fe8e20d">
+  <img src="docs/assets/demo/demo-thumbnail.png" alt="Watch the full 1080p Real-Time Chat Application demo video (74 seconds)" width="88%" />
+</a>
+
+<p><sub>Click the thumbnail above to <a href="https://github.com/user-attachments/assets/585fc9ce-0be1-4f07-b4ad-0b9e7fe8e20d"><strong>watch the full 1080p demo walkthrough (1:14)</strong></a>.</sub></p>
+
+<br />
+
+<img src="docs/assets/demo/chatapp-preview.gif" alt="Animated preview showing live side-by-side real-time messaging between two authenticated users with typing indicators and read receipts" width="88%" />
 
 <p><sub>Side-by-side real-time messaging preview captured from two isolated authenticated browser sessions.</sub></p>
 
 </div>
 
-| Demo Resource | Notes |
+| Demo Resource | Description |
 | --- | --- |
 | [Live Application](https://chatapp-jcik.onrender.com) | Deployed on Render free tier with an isolated `chatapp_demo` Atlas database |
-| [Demo Script & Talking Points](docs/assets/demo/demo-script.md) | Full 80–85 s storyboard and interview walkthrough script |
-| [Video Thumbnail](docs/assets/demo/demo-thumbnail.png) | Full 1080p MP4 walkthrough recorded locally (ready for GitHub Release / video attachment upload) |
+| [Full Demo Video (1080p MP4, 1:14)](https://github.com/user-attachments/assets/585fc9ce-0be1-4f07-b4ad-0b9e7fe8e20d) | Side-by-side live messaging, typing indicators, receipts, replies, edits, search, themes, and mobile layout |
+| [Demo Script & Talking Points](docs/assets/demo/demo-script.md) | Storyboard and interview walkthrough script |
 
 > **Free-tier notice:** The live Render deployment sleeps after inactivity and may take **~30–60 seconds** to wake up on the first request. Active WebSocket connections drop during spin-down and reconnect automatically once the instance wakes.
 
@@ -89,8 +97,6 @@ A full-stack real-time messaging platform built with React, Node.js, MongoDB, an
 ---
 
 ## Screenshot Gallery
-
-All screenshots below are real captures of the running application using synthetic demo accounts (`Alex Morgan`, `Priya Sharma`, `Daniel Wilson`, `Sarah Mitchell`).
 
 ### Messaging & Real-Time Features
 
@@ -454,7 +460,7 @@ Full operational instructions, backup/restore, migration, and rollback procedure
 - **Preventing messages from appearing in the wrong thread:** Scoped Zustand message state per conversation ID, discarded stale HTTP responses via generation/cursor guards and `AbortController`, and filtered incoming socket events by active conversation.
 - **Handling duplicate sends and reconnects:** Paired client-generated `clientMessageId` keys with a MongoDB partial unique index `(senderId, clientMessageId)`, ensuring retries and offline reconnects never create duplicate records.
 - **Accurate multi-tab online presence:** Tracked `Map<userId, Set<socketId>>` server-side so closing one tab keeps the user online until the final socket disconnects; scoped broadcasts strictly to authorized conversation peers.
-- **Eliminating ghost long-polling presence (with fallback):** Discovered during CI forensics that `polling`-first connections linger until `pingTimeout` (up to 45 s) on abrupt tab closes. Switched to `transports: ["websocket", "polling"]`, `tryAllTransports: true`, and `closeOnBeforeunload: true` — backed by a proxy-blocked WebSocket regression test.
+- **Eliminating ghost long-polling presence (with fallback):** Abruptly closing a tab while Socket.IO is on HTTP long-polling can leave the socket online until `pingTimeout` (up to 45 s). Configured `transports: ["websocket", "polling"]`, `tryAllTransports: true`, and `closeOnBeforeunload: true` — backed by a proxy-blocked WebSocket regression test.
 - **Reducing database round trips:** Aggregated session+user lookups into a single query, reused JWT `KeyObject` instances, and introduced a bounded canonical-pair cache, cutting DB operations per message from **7 → 3**.
 - **Enforcing single-pair conversation integrity:** Added a sorted `pairKey` partial unique index so simultaneous first messages from both users always converge on one canonical conversation.
 
