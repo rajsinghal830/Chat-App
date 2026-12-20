@@ -7,7 +7,7 @@ function Users({ search }) {
 
   return (
     <div>
-      <h2 className="mx-4 mb-2 rounded-md bg-slate-800 px-4 py-2 font-semibold text-white">
+      <h2 className="mx-3 mb-2 rounded-md bg-slate-800 px-3 py-2 font-semibold text-white sm:mx-4 sm:px-4">
         Messages
       </h2>
       <div className="px-2 pb-2">

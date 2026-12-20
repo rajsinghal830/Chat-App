@@ -145,7 +145,7 @@ function Message({ message }) {
           ) : (
             <p
               className={`whitespace-pre-wrap break-words ${
-                deleted ? "italic text-gray-300" : ""
+                deleted ? (itsMe ? "italic text-blue-100" : "italic text-gray-300") : ""
               }`}
             >
               {deleted || !message.message ? "This message was deleted" : message.message}
