@@ -20,7 +20,7 @@ A full-stack real-time messaging platform built with React, Node.js, MongoDB, an
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose%20%26%20Nginx-2496ED?logo=docker&logoColor=white" />
   <img alt="Playwright" src="https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright&logoColor=white" />
   <img alt="Render" src="https://img.shields.io/badge/Deployed%20on-Render-46E3B7?logo=render&logoColor=black" />
-  <img alt="Automated Tests" src="https://img.shields.io/badge/Tests-102%20passing-16A34A" />
+  <img alt="Automated Tests" src="https://img.shields.io/badge/Tests-103%20passing-16A34A" />
 </p>
 
 <br />
@@ -321,8 +321,8 @@ erDiagram
 | --- | --- | ---: | --- |
 | Backend | `node:test`, Supertest, `mongodb-memory-server` | **57** | Auth, sessions, CSRF, origin guard, rate limits, idempotency, pagination, authorization, receipts, presence, Socket.IO polling fallback, DB failures, SPA serving |
 | Frontend | Vitest, React Testing Library | **42** | Store sync & feature actions, `SocketContext` transport config, search/typing hooks, API client, utilities |
-| End-to-End | Playwright (headless Chromium/Chrome) | **3** | 3-user isolation, unread badges, reconnect/refresh dedupe, multi-tab presence, typing, receipts, reply/edit/delete, search, theme, profile, mobile layout |
-| **Total Automated** | | **102** | **All passing locally and in GitHub Actions CI** |
+| End-to-End | Playwright (headless Chromium/Chrome) | **4** | 3-user isolation, unread badges, reconnect/refresh dedupe, multi-tab presence, typing, receipts, reply/edit/delete, search, theme, profile, mobile layout, responsive overflow (`320–430 px` & tablet), light-mode WCAG contrast, and keyboard accessibility (`Escape` dialog close) |
+| **Total Automated** | | **103** | **All passing locally and in GitHub Actions CI** |
 
 Plus **12 live functional checks** verified against the deployed HTTPS Render app (`https://chatapp-jcik.onrender.com`) using disposable demo accounts (zero page errors, zero mixed-content/CORS errors).
 
