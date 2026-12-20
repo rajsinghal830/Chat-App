@@ -47,11 +47,11 @@ function Left() {
       aria-label="Chats"
       className={`${
         selected ? "hidden md:flex" : "flex"
-      } w-full shrink-0 flex-col border-r border-slate-800 bg-black text-gray-300 md:w-[340px] lg:w-[380px]`}
+      } min-w-0 flex-1 flex-col border-r border-slate-800 bg-black text-gray-300 md:w-[340px] md:flex-none md:shrink-0 lg:w-[380px]`}
     >
-      <div className="flex items-center justify-between gap-2 px-5 pb-1 pt-4">
-        <h1 className="text-3xl font-bold text-gray-100">Chats</h1>
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between gap-2 px-3 pb-1 pt-3 sm:px-5 sm:pt-4">
+        <h1 className="truncate text-2xl font-bold text-gray-100 sm:text-3xl">Chats</h1>
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={toggleTheme}

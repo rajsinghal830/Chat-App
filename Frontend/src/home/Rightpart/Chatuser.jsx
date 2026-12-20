@@ -28,16 +28,16 @@ function Chatuser({ onToggleSearch, searchOpen = false }) {
     : "Offline";
 
   return (
-    <header className="flex items-center gap-3 border-b border-slate-800 bg-gray-800 px-4 py-3">
+    <header className="flex items-center gap-2 border-b border-slate-800 bg-gray-800 px-3 py-3 sm:gap-3 sm:px-4">
       <button
         type="button"
         onClick={() => selectConversation(null)}
         aria-label="Back to conversations"
-        className="rounded-lg p-2 text-2xl text-gray-200 hover:bg-slate-700 md:hidden"
+        className="shrink-0 rounded-lg p-2 text-2xl text-gray-200 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:hidden"
       >
         <CiMenuFries aria-hidden="true" />
       </button>
-      <span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-bold text-white">
+      <span className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white sm:h-11 sm:w-11 sm:text-base">
         {getInitials(selectedConversation)}
         <span
           aria-hidden="true"
@@ -46,18 +46,18 @@ function Chatuser({ onToggleSearch, searchOpen = false }) {
           }`}
         />
       </span>
-      <div className="min-w-0">
-        <h1 className="truncate text-lg font-semibold text-gray-100">
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-base font-semibold text-gray-100 sm:text-lg">
           {displayName}
         </h1>
-        <p className="flex items-center gap-1.5 text-xs text-gray-300">
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-gray-300">
           <span
             aria-hidden="true"
-            className={`inline-block h-2 w-2 rounded-full ${
+            className={`inline-block h-2 w-2 shrink-0 rounded-full ${
               isOnline ? "bg-green-500" : "bg-gray-500"
             }`}
           />
-          <span>{statusText}</span>
+          <span className="shrink-0">{statusText}</span>
           {!isOnline && lastSeenAt && (
             <span className="truncate text-gray-400">
               · {formatLastSeen(lastSeenAt)}
@@ -76,7 +76,7 @@ function Chatuser({ onToggleSearch, searchOpen = false }) {
           onClick={onToggleSearch}
           aria-label={searchOpen ? "Close message search" : "Search messages"}
           aria-pressed={searchOpen}
-          className="ml-auto rounded-lg p-2 text-xl text-gray-300 hover:bg-slate-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="ml-auto shrink-0 rounded-lg p-2 text-xl text-gray-300 hover:bg-slate-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <IoSearch aria-hidden="true" />
         </button>

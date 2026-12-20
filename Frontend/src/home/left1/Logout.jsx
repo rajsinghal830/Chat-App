@@ -28,15 +28,15 @@ function Logout() {
   };
 
   return (
-    <aside className="flex w-14 shrink-0 flex-col justify-end border-r border-slate-800 bg-slate-950 text-white">
-      <div className="p-2">
+    <aside className="flex w-12 shrink-0 flex-col justify-end border-r border-slate-800 bg-slate-950 text-white sm:w-14">
+      <div className="p-1.5 sm:p-2">
         <button
           type="button"
           onClick={handleLogout}
           disabled={loading}
           aria-label="Log out"
           title="Log out"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-2xl text-gray-300 transition hover:bg-slate-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-2xl text-gray-300 transition hover:bg-slate-700 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10"
         >
           <TbLogout2 aria-hidden="true" />
         </button>

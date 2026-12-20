@@ -37,6 +37,12 @@ body {
 .theme-light .bg-slate-900\/80 {
   background-color: #ffffff !important;
 }
+.theme-light .bg-slate-950\/60 {
+  background-color: #f8fafc !important;
+}
+.theme-light .bg-black\/70 {
+  background-color: rgba(15, 23, 42, 0.5) !important;
+}
 .theme-light .bg-slate-800,
 .theme-light .bg-gray-800 {
   background-color: #e2e8f0 !important;
@@ -44,9 +50,23 @@ body {
 .theme-light .bg-slate-700 {
   background-color: #cbd5e1 !important;
 }
+.theme-light .bg-slate-800.text-white,
+.theme-light .bg-slate-700.text-white,
+.theme-light .bg-gray-800.text-white {
+  color: #0f172a !important;
+}
 .theme-light .hover\:bg-slate-800:hover,
 .theme-light .hover\:bg-slate-700:hover {
   background-color: #e2e8f0 !important;
+}
+.theme-light .hover\:text-white:hover {
+  color: #0f172a !important;
+}
+.theme-light .bg-blue-600.text-white,
+.theme-light .bg-blue-600.text-white:hover,
+.theme-light .bg-indigo-600.text-white,
+.theme-light .bg-indigo-600.text-white:hover {
+  color: #ffffff !important;
 }
 .theme-light .text-gray-100,
 .theme-light .text-gray-200,
@@ -56,6 +76,24 @@ body {
 .theme-light .text-gray-400,
 .theme-light .text-gray-500 {
   color: #475569 !important;
+}
+.theme-light .text-red-300,
+.theme-light .text-red-400 {
+  color: #b91c1c !important;
+}
+.theme-light .bg-red-950\/60,
+.theme-light .bg-red-950\/50,
+.theme-light .bg-red-950\/40 {
+  background-color: #fee2e2 !important;
+}
+.theme-light .text-amber-200 {
+  color: #92400e !important;
+}
+.theme-light .bg-amber-950\/60 {
+  background-color: #fef3c7 !important;
+}
+.theme-light .text-blue-300 {
+  color: #1d4ed8 !important;
 }
 .theme-light .border-slate-800,
 .theme-light .border-slate-700,
